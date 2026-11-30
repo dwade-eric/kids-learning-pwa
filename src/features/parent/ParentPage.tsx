@@ -1,11 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-import { Candy, Download, Gift, History, Settings2, Trash2 } from 'lucide-react'
-import { clearAllLocalData, clearLearningData, db, exportLearningData, getAppSettings, getMathSettings, saveSetting } from '../../services/db'
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { Candy, Download, Gift, History, Settings2, Trash2, Upload } from 'lucide-react'
+import {
+  clearAllLocalData,
+  clearLearningData,
+  db,
+  exportLearningData,
+  getAppSettings,
+  getMathSettings,
+  importLearningData,
+  parseLearningDataImport,
+  saveSetting,
+  type ParsedLearningBackup
+} from '../../services/db'
 import { getCandyBalance, grantCandyFromParent } from '../../services/economy'
 import type { AppSettings, MathAnswer, MathSession, MathSettings } from '../../types'
 
 type Tab = 'history' | 'settings' | 'candy'
 type ClearScope = 'learning' | 'all'
+interface PendingImport {
+  fileName: string
+  parsed: ParsedLearningBackup
+}
+interface ImportStatus {
+  kind: 'success' | 'error'
+  text: string
+}
 const CANDY_PRESETS = [50, 100, 500, 1_000]
 
 export default function ParentPage() {
@@ -14,6 +33,9 @@ export default function ParentPage() {
   const [mathSettings, setMathSettings] = useState<MathSettings>()
   const [appSettings, setAppSettings] = useState<AppSettings>()
   const [confirmClear, setConfirmClear] = useState<ClearScope>()
+  const [pendingImport, setPendingImport] = useState<PendingImport>()
+  const [importing, setImporting] = useState(false)
+  const [importStatus, setImportStatus] = useState<ImportStatus>()
   const [answersBySession, setAnswersBySession] = useState<Record<string, MathAnswer[]>>({})
   const [expandedSessionId, setExpandedSessionId] = useState<string>()
   const [candyBalance, setCandyBalance] = useState(0)
@@ -21,22 +43,30 @@ export default function ParentPage() {
   const [candyMessage, setCandyMessage] = useState('')
   const [grantingCandy, setGrantingCandy] = useState(false)
   const candyGrantInFlight = useRef(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    void Promise.all([
-      db.mathSessions.orderBy('startedAt').reverse().toArray().then(setSessions),
-      getMathSettings().then(setMathSettings),
-      getAppSettings().then(setAppSettings),
+  const loadParentData = useCallback(async () => {
+    const [nextSessions, nextMathSettings, nextAppSettings, answers, balance] = await Promise.all([
+      db.mathSessions.orderBy('startedAt').reverse().toArray(),
+      getMathSettings(),
+      getAppSettings(),
       db.mathAnswers.toArray(),
       getCandyBalance()
-    ]).then(([, , , answers, balance]) => {
-      setAnswersBySession(answers.reduce<Record<string, MathAnswer[]>>((groups, answer) => {
-        groups[answer.sessionId] = [...(groups[answer.sessionId] ?? []), answer]
-        return groups
-      }, {}))
-      setCandyBalance(balance)
-    })
+    ])
+    setSessions(nextSessions)
+    setMathSettings(nextMathSettings)
+    setAppSettings(nextAppSettings)
+    document.documentElement.classList.toggle('reduce-motion', nextAppSettings.reducedMotion)
+    setAnswersBySession(answers.reduce<Record<string, MathAnswer[]>>((groups, answer) => {
+      groups[answer.sessionId] = [...(groups[answer.sessionId] ?? []), answer]
+      return groups
+    }, {}))
+    setCandyBalance(balance)
   }, [])
+
+  useEffect(() => {
+    void loadParentData()
+  }, [loadParentData])
 
   const updateMath = async (patch: Partial<MathSettings>) => {
     if (!mathSettings) return
@@ -64,6 +94,46 @@ export default function ParentPage() {
     anchor.download = `kids-learning-${new Date().toISOString().slice(0, 10)}.json`
     anchor.click()
     URL.revokeObjectURL(url)
+  }
+
+  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setImportStatus(undefined)
+    try {
+      const text = await file.text()
+      const json: unknown = JSON.parse(text)
+      const parsed = parseLearningDataImport(json)
+      setPendingImport({ fileName: file.name, parsed })
+    } catch (error) {
+      const message = error instanceof SyntaxError
+        ? '导入失败：文件内容不是有效的 JSON'
+        : error instanceof Error
+          ? error.message
+          : '导入失败：无法解析备份文件'
+      setImportStatus({ kind: 'error', text: message })
+    }
+  }
+
+  const confirmImport = async () => {
+    if (!pendingImport || importing) return
+    setImporting(true)
+    setImportStatus(undefined)
+    try {
+      const result = await importLearningData(pendingImport.parsed.data)
+      await loadParentData()
+      setExpandedSessionId(undefined)
+      setCandyMessage('')
+      setPendingImport(undefined)
+      setImportStatus({ kind: 'success', text: `导入成功，已恢复 ${result.totalRecords} 条记录` })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '导入失败，请检查文件后重试'
+      setPendingImport(undefined)
+      setImportStatus({ kind: 'error', text: message })
+    } finally {
+      setImporting(false)
+    }
   }
 
   const clear = async () => {
@@ -128,8 +198,25 @@ export default function ParentPage() {
         <section className="parent-section">
           <div className="section-toolbar">
             <h3>数学练习</h3>
-            <button className="button compact secondary" onClick={download}><Download size={19} /> 导出数据</button>
+            <div className="toolbar-actions">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                onChange={(event) => void handleImportFile(event)}
+              />
+              <button className="button compact secondary" onClick={() => fileInputRef.current?.click()}>
+                <Upload size={19} /> 导入数据
+              </button>
+              <button className="button compact secondary" onClick={download}><Download size={19} /> 导出数据</button>
+            </div>
           </div>
+          {importStatus && (
+            <div className={`import-status ${importStatus.kind}`} role="status">
+              {importStatus.text}
+            </div>
+          )}
           {sessions.length === 0 ? (
             <div className="empty-state">还没有练习记录</div>
           ) : (
@@ -207,6 +294,26 @@ export default function ParentPage() {
           </button>
           <div className="candy-grant-message" role="status">{candyMessage}</div>
         </section>
+      )}
+
+      {pendingImport && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal">
+            <Upload size={34} />
+            <h2>确定导入并覆盖本地数据？</h2>
+            <p>
+              文件：{pendingImport.fileName}（共 {pendingImport.parsed.totalRecords} 条记录
+              {pendingImport.parsed.exportedAt ? `，导出于 ${new Date(pendingImport.parsed.exportedAt).toLocaleString('zh-CN')}` : ''}
+              ）。导入将覆盖当前设备上的全部学习记录、印章、糖果、数独、已购装扮和家长设置，此操作无法撤销。
+            </p>
+            <div className="modal-actions">
+              <button className="button secondary" disabled={importing} onClick={() => setPendingImport(undefined)}>取消</button>
+              <button className="button primary" disabled={importing} onClick={() => void confirmImport()}>
+                {importing ? '导入中...' : '确定导入'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {confirmClear && (
