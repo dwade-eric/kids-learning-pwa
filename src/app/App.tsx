@@ -8,11 +8,13 @@ import StampsPage from '../features/stamps/StampsPage'
 import SudokuPage from '../features/sudoku/SudokuPage'
 import DressUpPage from '../features/dressup/DressUpPage'
 import { getAppSettings } from '../services/db'
+import { applyPwaUpdate, subscribePwaUpdate } from '../services/pwa'
 
 export default function App() {
   const getPath = () => window.location.hash.slice(1).replace(/\/+$/, '') || '/'
   const [path, setPath] = useState(getPath)
   const [updateReady, setUpdateReady] = useState(false)
+  const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
     const updatePath = () => setPath(getPath())
@@ -20,11 +22,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', updatePath)
   }, [])
 
-  useEffect(() => {
-    const listener = () => setUpdateReady(true)
-    window.addEventListener('pwa-update-ready', listener)
-    return () => window.removeEventListener('pwa-update-ready', listener)
-  }, [])
+  useEffect(() => subscribePwaUpdate(setUpdateReady), [])
 
   useEffect(() => {
     void getAppSettings().then((settings) => {
@@ -55,8 +53,14 @@ export default function App() {
       {updateReady && (
         <div className="update-banner" role="status">
           <span>新版本已经准备好</span>
-          <button onClick={() => window.location.reload()}>
-            <RefreshCw size={20} /> 更新
+          <button
+            disabled={updating}
+            onClick={() => {
+              setUpdating(true)
+              void applyPwaUpdate()
+            }}
+          >
+            <RefreshCw size={20} /> {updating ? '更新中...' : '更新'}
           </button>
         </div>
       )}
