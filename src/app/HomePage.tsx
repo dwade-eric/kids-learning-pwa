@@ -87,12 +87,12 @@ export default function HomePage() {
       <section className="learning-paths">
         <a className="path-tile math-tile" href="/#/math">
           <span className="path-icon"><Calculator size={54} strokeWidth={2.4} /></span>
-          <span><strong>数学大挑战</strong><small>20 道加减法</small></span>
+          <span><strong>数学大挑战</strong><small>20 道加减法 · 12 道 1-9 乘除法</small></span>
           <span className="go-chip">开始</span>
         </a>
         <a className="path-tile word-tile" href="/#/words">
           <span className="path-icon"><Mic2 size={54} strokeWidth={2.4} /></span>
-          <span><strong>英语跟我读</strong><small>看图、听音、开口说</small></span>
+          <span><strong>英语跟我读</strong><small>单词 · 句子 · 20 首儿歌跟读</small></span>
           <span className="go-chip">闯关</span>
         </a>
         <a className="path-tile sudoku-tile" href="/#/sudoku">

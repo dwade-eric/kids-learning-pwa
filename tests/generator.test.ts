@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateQuestions } from '../src/features/math/generator'
+import { generateMulDivQuestions, generateQuestions } from '../src/features/math/generator'
 import { DEFAULT_MATH_SETTINGS, type MathSettings } from '../src/types'
 
 describe('generateQuestions', () => {
@@ -41,5 +41,34 @@ describe('generateQuestions', () => {
   it('always generates 20 questions when persisted settings are dirty', () => {
     const dirtySettings = { ...DEFAULT_MATH_SETTINGS, questionCount: 7 } as unknown as MathSettings
     expect(generateQuestions(dirtySettings)).toHaveLength(20)
+  })
+})
+
+describe('generateMulDivQuestions', () => {
+  it('creates 12 unique 1-9 multiplication and division questions per round', () => {
+    for (let run = 0; run < 20; run += 1) {
+      const questions = generateMulDivQuestions()
+      expect(questions).toHaveLength(12)
+      expect(new Set(questions.map((item) => `${item.operator}:${item.left}:${item.right}`)).size).toBe(12)
+      expect(questions.filter((item) => item.operator === '×')).toHaveLength(6)
+      expect(questions.filter((item) => item.operator === '÷')).toHaveLength(6)
+
+      questions.forEach((question) => {
+        if (question.operator === '×') {
+          expect(question.left).toBeGreaterThanOrEqual(1)
+          expect(question.left).toBeLessThanOrEqual(9)
+          expect(question.right).toBeGreaterThanOrEqual(1)
+          expect(question.right).toBeLessThanOrEqual(9)
+          expect(question.expected).toBe(question.left * question.right)
+        } else {
+          expect(question.operator).toBe('÷')
+          expect(question.right).toBeGreaterThanOrEqual(1)
+          expect(question.right).toBeLessThanOrEqual(9)
+          expect(question.expected).toBeGreaterThanOrEqual(1)
+          expect(question.expected).toBeLessThanOrEqual(9)
+          expect(question.left).toBe(question.right * question.expected)
+        }
+      })
+    }
   })
 })

@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Home, Play, X } from 'lucide-react'
 import NumberPad from '../../components/NumberPad'
 import { getMathSettings } from '../../services/db'
-import type { MathSession } from '../../types'
-import type { StampReward } from '../../types'
+import type { MathMode, MathSession, StampReward } from '../../types'
 import { mediaAssetForStamp, randomMediaAsset } from '../../assets/mediaAssets'
 import {
   getMathSessionStats,
@@ -63,12 +62,12 @@ export default function MathPage() {
     }
   }
 
-  const start = async () => {
+  const start = async (mode: MathMode = 'add-sub') => {
     setLoading(true)
     setLoadError('')
     try {
       const settings = await getMathSettings()
-      const created = await startMathSession(settings)
+      const created = await startMathSession(settings, mode)
       questionStartedAt.current = Date.now()
       setSession(created)
       setResumable(undefined)
@@ -148,23 +147,34 @@ export default function MathPage() {
   }
 
   if (!session) {
+    const resumableModeLabel = resumable?.mode === 'mul-div' ? '1-9 乘除法' : '加减法'
     return (
-      <div className="start-page">
-        <div className="start-visual">12 <span>+</span> 8</div>
+      <div className="start-page math-start-page">
         <h2>数学大挑战</h2>
-        <p>每轮 20 道题，认真想一想再确认。</p>
-        {resumable ? (
-          <div className="start-actions">
-            <button className="button primary large" onClick={resume}>
-              <Play size={24} /> 继续第 {resumable.currentIndex + 1} 题
-            </button>
-            <button className="button secondary" onClick={start}>开始新一轮</button>
-          </div>
-        ) : (
-          <button className="button primary large" onClick={start}>
-            <Play size={24} /> 开始挑战
+        <p>选择想要挑战的题型，全部答对可以获得徽章！</p>
+        {resumable && (
+          <button className="math-resume-button" onClick={resume}>
+            <Play size={20} /> 继续上次{resumableModeLabel}（第 {resumable.currentIndex + 1} / {resumable.questions.length} 题）
           </button>
         )}
+        <div className="math-mode-grid">
+          <div className="math-mode-card">
+            <div className="start-visual">12 <span>+</span> 8</div>
+            <h3>100 以内加减法</h3>
+            <p>每轮 20 道题，全部答对获得徽章</p>
+            <button className="button primary large" onClick={() => void start('add-sub')}>
+              <Play size={22} /> 开始加减挑战
+            </button>
+          </div>
+          <div className="math-mode-card mul-div">
+            <div className="start-visual mul-div">7 <span>×</span> 8</div>
+            <h3>1-9 乘除法</h3>
+            <p>每轮 12 道题，全部答对获得徽章</p>
+            <button className="button primary large" onClick={() => void start('mul-div')}>
+              <Play size={22} /> 开始乘除挑战
+            </button>
+          </div>
+        </div>
       </div>
     )
   }
@@ -204,10 +214,15 @@ export default function MathPage() {
         </div>
         <div className="result-actions">
           <button className="button primary" onClick={() => {
+            const mode = session.mode ?? 'add-sub'
             setStampReward(undefined)
             setSession(undefined)
-            void start()
+            void start(mode)
           }}>再来一轮</button>
+          <button className="button secondary" onClick={() => {
+            setStampReward(undefined)
+            setSession(undefined)
+          }}>切换题型</button>
           <a className="button secondary" href="/#/"><Home size={21} /> 回首页</a>
         </div>
       </div>

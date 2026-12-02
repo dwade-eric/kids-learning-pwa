@@ -358,7 +358,11 @@ function HistoryItem({
     <div className="history-item">
       <button className="history-row" onClick={onToggle} aria-expanded={expanded}>
         <span>
-          <strong>{new Date(session.startedAt).toLocaleDateString('zh-CN')}</strong>
+          <strong>
+            {new Date(session.startedAt).toLocaleDateString('zh-CN')}
+            {' · '}
+            {session.mode === 'mul-div' ? '1-9 乘除法' : '加减法'}
+          </strong>
           <small>
             {new Date(session.startedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
           </small>

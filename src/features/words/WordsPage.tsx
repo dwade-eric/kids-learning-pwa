@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Lock, Mic, Star, Volume2 } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Lock, MessageSquareText, Mic, Music, Star, Volume2 } from 'lucide-react'
 import { db, getAppSettings } from '../../services/db'
 import { LEVELS, wordsForLevel } from '../../data/words'
+import { SENTENCES_PER_ROUND } from '../../data/sentences'
+import { SONGS } from '../../data/songs'
 import { speakWord } from '../../services/speech'
 import { mediaAssetForStamp } from '../../assets/mediaAssets'
 import type { AppSettings, WordProgress } from '../../types'
 import type { StampReward } from '../../types'
 import { collectReading, completeWordReading } from './readingService'
+import SentenceReadingView from './SentenceReadingView'
+import SongsView from './SongsView'
 
 export default function WordsPage() {
   const [progress, setProgress] = useState<WordProgress[]>([])
+  const [mode, setMode] = useState<'menu' | 'words' | 'sentences' | 'songs'>('menu')
   const [selectedLevel, setSelectedLevel] = useState<number>()
   const [wordIndex, setWordIndex] = useState(0)
   const [attempts, setAttempts] = useState(0)
@@ -81,11 +86,69 @@ export default function WordsPage() {
     setWordIndex((current) => Math.min(levelWords.length - 1, Math.max(0, current + direction)))
   }
 
+  if (mode === 'sentences') {
+    return (
+      <SentenceReadingView
+        soundEnabled={settings?.soundEnabled ?? true}
+        onExit={() => setMode('menu')}
+      />
+    )
+  }
+
+  if (mode === 'songs') {
+    return (
+      <SongsView
+        soundEnabled={settings?.soundEnabled ?? true}
+        onExit={() => setMode('menu')}
+      />
+    )
+  }
+
+  if (mode === 'menu') {
+    return (
+      <div className="start-page words-menu-page">
+        <h2>英语跟我读</h2>
+        <p>选择想要练习的模式，大声开口读一读！</p>
+        <div className="words-mode-grid">
+          <div className="math-mode-card">
+            <div className="start-visual words-visual">🍎 <span>ABC</span></div>
+            <h3>单词跟读</h3>
+            <p>分关看图听音跟读，已点亮 {progress.length} 颗单词星</p>
+            <button className="button primary large" onClick={() => setMode('words')}>
+              <Mic size={22} /> 进入单词跟读
+            </button>
+          </div>
+          <div className="math-mode-card mul-div">
+            <div className="start-visual mul-div words-visual">💬 <span>7 句</span></div>
+            <h3>英语句子跟读</h3>
+            <p>每轮 {SENTENCES_PER_ROUND} 个日常句子，录音准确才能通过</p>
+            <button className="button primary large" onClick={() => setMode('sentences')}>
+              <MessageSquareText size={22} /> 进入句子跟读
+            </button>
+          </div>
+          <div className="math-mode-card songs-card">
+            <div className="start-visual songs-visual words-visual">🎵 <span>{SONGS.length} 首</span></div>
+            <h3>英语歌曲跟读</h3>
+            <p>精选 {SONGS.length} 首启蒙儿歌，全部解锁自由跟读</p>
+            <button className="button primary large" onClick={() => setMode('songs')}>
+              <Music size={22} /> 进入歌曲跟读
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (!selectedLevel) {
     return (
       <div className="words-page">
         <header className="section-heading">
-          <div><span className="eyebrow">英语跟我读</span><h2>选择一颗学习星球</h2></div>
+          <div className="words-level-header">
+            <button className="icon-button bordered" onClick={() => setMode('menu')} aria-label="返回模式选择">
+              <ChevronLeft size={26} />
+            </button>
+            <div><span className="eyebrow">单词跟读</span><h2>选择一颗学习星球</h2></div>
+          </div>
           <div className="star-count"><Star size={23} fill="currentColor" /> {progress.length}</div>
         </header>
         <div className="level-grid">

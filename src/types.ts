@@ -1,4 +1,5 @@
-export type Operator = '+' | '-'
+export type Operator = '+' | '-' | '×' | '÷'
+export type MathMode = 'add-sub' | 'mul-div'
 export type SessionStatus = 'answering' | 'completed' | 'abandoned'
 
 export interface MathSettings {
@@ -34,6 +35,7 @@ export interface MathAnswer extends Question {
 
 export interface MathSession {
   id: string
+  mode?: MathMode
   status: SessionStatus
   startedAt: number
   completedAt?: number

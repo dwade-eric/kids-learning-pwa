@@ -25,6 +25,30 @@ function candidatePool(operator: Operator, settings: MathSettings): Question[] {
   return pool
 }
 
+export const MUL_DIV_QUESTION_COUNT = 12
+
+function mulDivCandidatePool(operator: '×' | '÷'): Question[] {
+  const pool: Question[] = []
+  for (let a = 1; a <= 9; a += 1) {
+    for (let b = 1; b <= 9; b += 1) {
+      if (operator === '×') {
+        pool.push({ left: a, operator: '×', right: b, expected: a * b })
+      } else {
+        pool.push({ left: a * b, operator: '÷', right: a, expected: b })
+      }
+    }
+  }
+  return pool
+}
+
+export function generateMulDivQuestions(random: RandomSource = Math.random): Question[] {
+  const mulCount = Math.floor(MUL_DIV_QUESTION_COUNT / 2)
+  const divCount = MUL_DIV_QUESTION_COUNT - mulCount
+  const multiplications = shuffle(mulDivCandidatePool('×'), random).slice(0, mulCount)
+  const divisions = shuffle(mulDivCandidatePool('÷'), random).slice(0, divCount)
+  return shuffle([...multiplications, ...divisions], random)
+}
+
 export function generateQuestions(settings: MathSettings, random: RandomSource = Math.random): Question[] {
   const questionCount = 20
   const operators: Operator[] = []

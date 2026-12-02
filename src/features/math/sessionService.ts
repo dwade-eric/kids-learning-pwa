@@ -1,17 +1,19 @@
 import { db } from '../../services/db'
-import type { MathAnswer, MathSession, MathSettings } from '../../types'
+import type { MathAnswer, MathMode, MathSession, MathSettings } from '../../types'
 import { claimStampInTransaction } from '../../services/stamps'
 import { grantCandyInTransaction } from '../../services/economy'
-import { generateQuestions } from './generator'
+import { generateMulDivQuestions, generateQuestions } from './generator'
 
-export async function startMathSession(settings: MathSettings): Promise<MathSession> {
+export async function startMathSession(settings: MathSettings, mode: MathMode = 'add-sub'): Promise<MathSession> {
+  const questions = mode === 'mul-div' ? generateMulDivQuestions() : generateQuestions(settings)
   const session: MathSession = {
     id: crypto.randomUUID(),
+    mode,
     status: 'answering',
     startedAt: Date.now(),
     currentIndex: 0,
     correctCount: 0,
-    questions: generateQuestions(settings),
+    questions,
     settingsSnapshot: { ...settings, questionCount: 20 }
   }
   await db.transaction('rw', db.mathSessions, async () => {
@@ -58,13 +60,14 @@ export async function submitMathAnswer(session: MathSession, actual: number, sta
       correct,
       durationMs: Math.max(0, Date.now() - startedAt)
     }
+    const perfect = complete && correctCount === persisted.questions.length
     const updated: MathSession = {
       ...persisted,
       currentIndex: nextIndex,
       correctCount,
       status: complete ? 'completed' : 'answering',
       completedAt: complete ? Date.now() : undefined,
-      score: complete ? correctCount * 5 : undefined
+      score: complete ? Math.round((correctCount / persisted.questions.length) * 100) : undefined
     }
     await db.mathAnswers.add(answer)
     await db.mathSessions.put(updated)
@@ -77,7 +80,7 @@ export async function submitMathAnswer(session: MathSession, actual: number, sta
         )
       : undefined
     const stampReward = complete
-      ? await claimStampInTransaction('math', persisted.id, updated.score === 100)
+      ? await claimStampInTransaction('math', persisted.id, perfect)
       : undefined
     return { answer, session: updated, stampReward, candyReward }
     }

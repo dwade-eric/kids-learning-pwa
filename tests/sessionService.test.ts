@@ -14,6 +14,7 @@ describe('math session service', () => {
     await Promise.all([
       db.mathAnswers.clear(),
       db.mathSessions.clear(),
+      db.stampRecords.clear(),
       db.candyTransactions.clear(),
       db.candyWallet.clear()
     ])
@@ -54,5 +55,42 @@ describe('math session service', () => {
 
     expect((await db.mathSessions.get(oldSession.id))?.status).toBe('abandoned')
     expect((await resumeMathSession())?.id).toBe(newSession.id)
+  })
+
+  it('awards a stamp when all 12 mul-div questions are answered correctly', async () => {
+    let session = await startMathSession(DEFAULT_MATH_SETTINGS, 'mul-div')
+    expect(session.mode).toBe('mul-div')
+    expect(session.questions).toHaveLength(12)
+
+    let lastStampReward
+    for (let index = 0; index < 12; index += 1) {
+      const question = session.questions[session.currentIndex]
+      const result = await submitMathAnswer(session, question.expected, Date.now() - 500)
+      session = result.session
+      lastStampReward = result.stampReward
+    }
+
+    expect(session.status).toBe('completed')
+    expect(session.correctCount).toBe(12)
+    expect(session.score).toBe(100)
+    expect(lastStampReward?.status).toBe('claimed')
+  })
+
+  it('does not award a stamp when a mul-div round has a wrong answer', async () => {
+    let session = await startMathSession(DEFAULT_MATH_SETTINGS, 'mul-div')
+    let lastStampReward
+    for (let index = 0; index < 12; index += 1) {
+      const question = session.questions[session.currentIndex]
+      const submitted = index === 0 ? question.expected + 1 : question.expected
+      const result = await submitMathAnswer(session, submitted, Date.now() - 500)
+      session = result.session
+      lastStampReward = result.stampReward
+    }
+
+    expect(session.status).toBe('completed')
+    expect(session.correctCount).toBe(11)
+    expect(session.score).toBe(92)
+    expect(lastStampReward?.status).toBe('failed')
+    expect(lastStampReward?.reason).toBe('NOT_PERFECT')
   })
 })
