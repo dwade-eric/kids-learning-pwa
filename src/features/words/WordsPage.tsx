@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Lock, MessageSquareText, Mic, Music, Star, Volume2 } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Headphones, Lock, MessageSquareText, Mic, Music, Sparkles, Star, Volume2 } from 'lucide-react'
 import { db, getAppSettings } from '../../services/db'
 import { LEVELS, wordsForLevel } from '../../data/words'
 import { SENTENCES_PER_ROUND } from '../../data/sentences'
 import { SONGS } from '../../data/songs'
+import { PHONICS_ROUND_SIZE } from '../../data/phonics'
+import { LISTENING_ROUND_SIZE } from '../../data/listening'
 import { speakWord } from '../../services/speech'
 import { mediaAssetForStamp } from '../../assets/mediaAssets'
 import type { AppSettings, WordProgress } from '../../types'
@@ -11,10 +13,12 @@ import type { StampReward } from '../../types'
 import { collectReading, completeWordReading } from './readingService'
 import SentenceReadingView from './SentenceReadingView'
 import SongsView from './SongsView'
+import PhonicsSpellingView from './PhonicsSpellingView'
+import ListeningDetectiveView from './ListeningDetectiveView'
 
 export default function WordsPage() {
   const [progress, setProgress] = useState<WordProgress[]>([])
-  const [mode, setMode] = useState<'menu' | 'words' | 'sentences' | 'songs'>('menu')
+  const [mode, setMode] = useState<'menu' | 'words' | 'sentences' | 'songs' | 'phonics' | 'listening'>('menu')
   const [selectedLevel, setSelectedLevel] = useState<number>()
   const [wordIndex, setWordIndex] = useState(0)
   const [attempts, setAttempts] = useState(0)
@@ -104,11 +108,29 @@ export default function WordsPage() {
     )
   }
 
+  if (mode === 'phonics') {
+    return (
+      <PhonicsSpellingView
+        soundEnabled={settings?.soundEnabled ?? true}
+        onExit={() => setMode('menu')}
+      />
+    )
+  }
+
+  if (mode === 'listening') {
+    return (
+      <ListeningDetectiveView
+        soundEnabled={settings?.soundEnabled ?? true}
+        onExit={() => setMode('menu')}
+      />
+    )
+  }
+
   if (mode === 'menu') {
     return (
       <div className="start-page words-menu-page">
         <h2>英语跟我读</h2>
-        <p>选择想要练习的模式，大声开口读一读！</p>
+        <p>选择想要练习的模式，听说读写全面进步！</p>
         <div className="words-mode-grid">
           <div className="math-mode-card">
             <div className="start-visual words-visual">🍎 <span>ABC</span></div>
@@ -116,6 +138,22 @@ export default function WordsPage() {
             <p>分关看图听音跟读，已点亮 {progress.length} 颗单词星</p>
             <button className="button primary large" onClick={() => setMode('words')}>
               <Mic size={22} /> 进入单词跟读
+            </button>
+          </div>
+          <div className="math-mode-card phonics-card">
+            <div className="start-visual phonics-visual words-visual">🔤 <span>拼词</span></div>
+            <h3>自然拼读 & 字母拼词</h3>
+            <p>每轮 {PHONICS_ROUND_SIZE} 词：自然拼读填空 + 字母拼写工坊</p>
+            <button className="button primary large" onClick={() => setMode('phonics')}>
+              <Sparkles size={22} /> 进入拼词工坊
+            </button>
+          </div>
+          <div className="math-mode-card listening-card">
+            <div className="start-visual listening-visual words-visual">🕵️ <span>听力</span></div>
+            <h3>听力小侦探</h3>
+            <p>每轮 {LISTENING_ROUND_SIZE} 题：纯英文盲听抓关键词找画面</p>
+            <button className="button primary large" onClick={() => setMode('listening')}>
+              <Headphones size={22} /> 开始听音破案
             </button>
           </div>
           <div className="math-mode-card mul-div">

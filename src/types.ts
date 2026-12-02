@@ -1,5 +1,5 @@
 export type Operator = '+' | '-' | '×' | '÷'
-export type MathMode = 'add-sub' | 'mul-div'
+export type MathMode = 'add-sub' | 'mul-div' | 'reverse-mixed' | 'word-problem'
 export type SessionStatus = 'answering' | 'completed' | 'abandoned'
 
 export interface MathSettings {
@@ -22,6 +22,15 @@ export interface Question {
   operator: Operator
   right: number
   expected: number
+  missingSlot?: 'left' | 'right' | 'result'
+  resultValue?: number
+  secondOperator?: Operator
+  third?: number
+  displayExpression?: string
+  story?: string
+  emoji?: string
+  unit?: string
+  hint?: string
 }
 
 export interface MathAnswer extends Question {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Home, Play, X } from 'lucide-react'
+import { Check, Home, Lightbulb, Play, Volume2, X } from 'lucide-react'
 import NumberPad from '../../components/NumberPad'
-import { getMathSettings } from '../../services/db'
+import { getAppSettings, getMathSettings } from '../../services/db'
+import { speakChinese } from '../../services/speech'
 import type { MathMode, MathSession, StampReward } from '../../types'
 import { mediaAssetForStamp, randomMediaAsset } from '../../assets/mediaAssets'
 import {
@@ -19,6 +20,13 @@ type Feedback = {
   candyEarned: number
 } | null
 
+const MODE_LABELS: Record<MathMode, string> = {
+  'add-sub': '加减法',
+  'mul-div': '1-9 乘除法',
+  'reverse-mixed': '逆向与混合运算',
+  'word-problem': '生活图画应用题'
+}
+
 export default function MathPage() {
   const [session, setSession] = useState<MathSession>()
   const [resumable, setResumable] = useState<MathSession>()
@@ -30,15 +38,19 @@ export default function MathPage() {
   const [loadError, setLoadError] = useState('')
   const [totalDurationMs, setTotalDurationMs] = useState(0)
   const [stampReward, setStampReward] = useState<StampReward>()
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [showHint, setShowHint] = useState(false)
   const questionStartedAt = useRef(Date.now())
   const messageTimer = useRef<number | undefined>(undefined)
   const feedbackTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     void loadResumableSession()
+    void getAppSettings().then((s) => setSoundEnabled(s.soundEnabled))
     return () => {
       window.clearTimeout(messageTimer.current)
       window.clearTimeout(feedbackTimer.current)
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
     }
   }, [])
 
@@ -131,8 +143,17 @@ export default function MathPage() {
     window.clearTimeout(feedbackTimer.current)
     setSession(feedback.nextSession)
     setFeedback(null)
+    setShowHint(false)
     questionStartedAt.current = Date.now()
   }
+
+  const activeQuestion = session?.status === 'answering' ? session.questions[session.currentIndex] : undefined
+  useEffect(() => {
+    setShowHint(false)
+    if (activeQuestion?.story) {
+      speakChinese(activeQuestion.story, soundEnabled, 0.86)
+    }
+  }, [activeQuestion, soundEnabled])
 
   if (loading) return <div className="center-page">正在准备题目...</div>
 
@@ -147,7 +168,7 @@ export default function MathPage() {
   }
 
   if (!session) {
-    const resumableModeLabel = resumable?.mode === 'mul-div' ? '1-9 乘除法' : '加减法'
+    const resumableModeLabel = MODE_LABELS[resumable?.mode ?? 'add-sub']
     return (
       <div className="start-page math-start-page">
         <h2>数学大挑战</h2>
@@ -172,6 +193,22 @@ export default function MathPage() {
             <p>每轮 12 道题，全部答对获得徽章</p>
             <button className="button primary large" onClick={() => void start('mul-div')}>
               <Play size={22} /> 开始乘除挑战
+            </button>
+          </div>
+          <div className="math-mode-card reverse-card">
+            <div className="start-visual reverse-visual">(?) <span>+</span> 8</div>
+            <h3>逆向填空 & 混合运算</h3>
+            <p>每轮 12 道：括号填空 + 两步混合运算</p>
+            <button className="button primary large" onClick={() => void start('reverse-mixed')}>
+              <Play size={22} /> 开始思维挑战
+            </button>
+          </div>
+          <div className="math-mode-card story-card">
+            <div className="start-visual story-visual">🛍️ <span>应用题</span></div>
+            <h3>生活图画应用题</h3>
+            <p>每轮 8 道生活情境题，带语音读题与提示</p>
+            <button className="button primary large" onClick={() => void start('word-problem')}>
+              <Play size={22} /> 开始应用题
             </button>
           </div>
         </div>
@@ -249,14 +286,85 @@ export default function MathPage() {
       </div>
       <div className="math-layout">
         <section className={`question-panel ${message ? 'shake' : ''}`}>
-          <span className="question-label">算一算</span>
-          <div className="equation">
-            <span>{question.left}</span>
-            <span className="operator">{question.operator}</span>
-            <span>{question.right}</span>
-            <span className="equals">=</span>
-            <output className={answer ? 'has-answer' : ''}>{answer || '?'}</output>
-          </div>
+          {question.story ? (
+            <div className="word-problem-box">
+              <div className="word-problem-top">
+                <span className="word-problem-emoji" aria-hidden="true">{question.emoji ?? '📝'}</span>
+                <div className="word-problem-tools">
+                  <button
+                    type="button"
+                    className="sound-button compact-sound"
+                    onClick={() => speakChinese(question.story!, soundEnabled, 0.86)}
+                  >
+                    <Volume2 size={20} /> 听题目
+                  </button>
+                  {question.hint && (
+                    <button
+                      type="button"
+                      className="button compact secondary"
+                      onClick={() => setShowHint((v) => !v)}
+                    >
+                      <Lightbulb size={18} /> {showHint ? '隐藏提示' : '思路提示'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="word-problem-story">{question.story}</p>
+              {showHint && question.hint && <div className="math-hint-pill">💡 {question.hint}</div>}
+              <div className="word-problem-answer">
+                <span>答案：</span>
+                <output className={answer ? 'has-answer' : ''}>{answer || '?'}</output>
+                {question.unit && <span className="word-problem-unit">{question.unit}</span>}
+              </div>
+            </div>
+          ) : (
+            <>
+              <span className="question-label">
+                {question.missingSlot === 'left' || question.missingSlot === 'right'
+                  ? '括号里应该填几？'
+                  : question.secondOperator
+                    ? '按顺序算一算'
+                    : '算一算'}
+              </span>
+              <div className={`equation ${question.secondOperator ? 'equation-mixed' : ''}`}>
+                {question.missingSlot === 'left' ? (
+                  <output className={answer ? 'has-answer' : ''}>{answer || '?'}</output>
+                ) : (
+                  <span>{question.left}</span>
+                )}
+                <span className="operator">{question.operator}</span>
+                {question.missingSlot === 'right' ? (
+                  <output className={answer ? 'has-answer' : ''}>{answer || '?'}</output>
+                ) : (
+                  <span>{question.right}</span>
+                )}
+                {question.secondOperator && question.third !== undefined && (
+                  <>
+                    <span className="operator">{question.secondOperator}</span>
+                    <span>{question.third}</span>
+                  </>
+                )}
+                <span className="equals">=</span>
+                {question.missingSlot === 'left' || question.missingSlot === 'right' ? (
+                  <span>{question.resultValue}</span>
+                ) : (
+                  <output className={answer ? 'has-answer' : ''}>{answer || '?'}</output>
+                )}
+              </div>
+              {question.hint && (
+                <div className="math-hint-row">
+                  <button
+                    type="button"
+                    className="button compact secondary"
+                    onClick={() => setShowHint((v) => !v)}
+                  >
+                    <Lightbulb size={17} /> {showHint ? '隐藏提示' : '小提示'}
+                  </button>
+                  {showHint && <span className="math-hint-pill">💡 {question.hint}</span>}
+                </div>
+              )}
+            </>
+          )}
           <div className="helper-message" role="status">{message}</div>
         </section>
         <NumberPad

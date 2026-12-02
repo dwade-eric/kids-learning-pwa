@@ -361,7 +361,13 @@ function HistoryItem({
           <strong>
             {new Date(session.startedAt).toLocaleDateString('zh-CN')}
             {' · '}
-            {session.mode === 'mul-div' ? '1-9 乘除法' : '加减法'}
+            {session.mode === 'mul-div'
+              ? '1-9 乘除法'
+              : session.mode === 'reverse-mixed'
+                ? '逆向与混合运算'
+                : session.mode === 'word-problem'
+                  ? '生活应用题'
+                  : '加减法'}
           </strong>
           <small>
             {new Date(session.startedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
@@ -373,7 +379,9 @@ function HistoryItem({
         <div className="answer-details">
           {[...answers].sort((left, right) => left.questionIndex - right.questionIndex).map((answer) => (
             <div className={answer.correct ? 'answer-correct' : 'answer-wrong'} key={answer.id}>
-              <strong>{answer.questionIndex + 1}. {answer.left} {answer.operator} {answer.right}</strong>
+              <strong>
+                {answer.questionIndex + 1}. {answer.displayExpression ?? `${answer.left} ${answer.operator} ${answer.right}`}
+              </strong>
               <span>
                 作答 {answer.actual}
                 {!answer.correct && ` · 正确 ${answer.expected}`}

@@ -213,6 +213,173 @@ h1, h2, h3, p { margin-top: 0; }
   box-shadow: 0 10px 24px rgba(24,50,40,.06);
 }
 .math-mode-card.mul-div { border-color: #a8cde8; }
+.math-mode-card.reverse-card { border-color: #b7ddb8; }
+.math-mode-card.story-card { border-color: #f2bfa0; }
+.math-mode-card.phonics-card { border-color: #b7ddb8; }
+.math-mode-card.listening-card { border-color: #f3c68f; }
+.start-visual.reverse-visual { background: #e8f8ed; transform: rotate(-1.5deg); }
+.start-visual.reverse-visual span { color: #248a52; }
+.start-visual.story-visual { background: #fff0e5; transform: rotate(1.5deg); }
+.start-visual.story-visual span { color: #c75c24; }
+.start-visual.phonics-visual { background: #e8f8ed; transform: rotate(1.5deg); }
+.start-visual.phonics-visual span { color: #248a52; }
+.start-visual.listening-visual { background: #fff4df; transform: rotate(-1.5deg); }
+.start-visual.listening-visual span { color: #c47614; }
+.equation-mixed { font-size: clamp(2.2rem, 4.4vw, 3.6rem); gap: 14px; flex-wrap: wrap; justify-content: center; padding: 0 16px; }
+.math-hint-row { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 20px; }
+.math-hint-pill { padding: 8px 14px; border-radius: 8px; background: #fff8dc; border: 1px solid #ecd489; color: #7a5800; font-weight: 700; font-size: .95rem; }
+.word-problem-box { width: 100%; padding: 26px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.word-problem-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.word-problem-emoji { font-size: 3.6rem; line-height: 1; }
+.word-problem-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.sound-button.compact-sound { min-height: 44px; padding: 0 15px; }
+.word-problem-story { margin: 0; font-size: clamp(1.3rem, 2.5vw, 1.75rem); line-height: 1.6; font-weight: 800; color: var(--ink); text-align: left; width: 100%; }
+.word-problem-answer { display: flex; align-items: center; gap: 14px; font-size: 1.5rem; font-weight: 800; margin-top: 6px; }
+.word-problem-answer output { min-width: 118px; min-height: 82px; padding: 4px 14px; display: grid; place-items: center; border: 3px dashed #b8c9ba; border-radius: 10px; font-size: 2.6rem; color: #9cad9f; }
+.word-problem-answer output.has-answer { color: var(--green); border-style: solid; border-color: var(--green); }
+.word-problem-unit { color: var(--muted); }
+.workshop-header { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; margin-bottom: 14px; }
+.workshop-header h2 { margin: 0 0 4px; }
+.workshop-header p { margin: 0; }
+.workshop-card {
+  margin-top: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  align-items: center;
+}
+.workshop-visual {
+  height: 100%;
+  min-height: 280px;
+  padding: 24px;
+  background: #eff7e8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.workshop-emoji { font-size: 6.4rem; line-height: 1; }
+.phonics-rule-tag { padding: 5px 12px; border-radius: 999px; background: white; color: var(--green); font-weight: 800; font-size: .88rem; border: 1px solid #d5e6cf; }
+.workshop-body { padding: 26px 28px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.workshop-meaning { margin: 0; color: var(--muted); font-weight: 800; font-size: 1.1rem; }
+.phonics-word-display { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; letter-spacing: 2px; display: flex; align-items: center; gap: 2px; }
+.phonics-blank {
+  display: inline-block;
+  min-width: 58px;
+  padding: 0 10px;
+  margin: 0 3px;
+  border-bottom: 4px solid var(--green);
+  color: var(--green);
+}
+.phonics-blank.filled { background: #e8f7ee; border-radius: 8px; border-bottom-color: #1f8a4c; color: #1f5c3a; }
+.phonics-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: 100%; max-width: 420px; }
+.phonics-option-btn {
+  min-height: 70px;
+  border: 2px solid #d4c4cf;
+  border-radius: 12px;
+  background: white;
+  font-size: 1.75rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #d4c4cf;
+}
+.phonics-option-btn:hover:not(:disabled) { border-color: var(--green); background: #fff7fb; }
+.phonics-option-btn.correct { border-color: #1f8a4c; background: #e8f7ee; color: #1f5c3a; }
+.spelling-slots { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.spelling-slot {
+  width: 54px;
+  height: 62px;
+  border: 2px dashed #b9c8bb;
+  border-radius: 10px;
+  background: #fafcf9;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.spelling-slot.filled { border-style: solid; border-color: var(--green); background: #fff7fb; color: var(--green); }
+.spelling-slot.correct { border-color: #1f8a4c; background: #e8f7ee; color: #1f5c3a; }
+.spelling-tiles { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.spelling-tile {
+  width: 54px;
+  height: 58px;
+  border: 2px solid #cbd9e6;
+  border-radius: 10px;
+  background: white;
+  font-size: 1.65rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #cbd9e6;
+}
+.spelling-tile.used { opacity: .28; box-shadow: none; }
+.spelling-controls { display: flex; gap: 10px; }
+.workshop-feedback {
+  margin-top: 18px;
+  min-height: 52px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #f5f2f4;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 800;
+}
+.workshop-feedback.success { color: #1f5c3a; background: #e8f7ee; border: 1px solid #b8dfc6; }
+.workshop-feedback.retry { color: #9c2b2b; background: #fff0ec; border: 1px solid #e2b4b4; }
+.detective-card {
+  margin-top: 22px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: center;
+}
+.detective-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff4df;
+  color: #a15e0c;
+  font-weight: 800;
+  font-size: .92rem;
+}
+.detective-subtitle { margin: 10px 0 14px; color: var(--muted); font-weight: 700; }
+.detective-audio-btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.detective-reveal {
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #f4f9ff;
+  border: 1px solid #c5def4;
+}
+.detective-reveal strong { display: block; font-size: 1.25rem; color: var(--ink); }
+.detective-reveal small { display: block; margin-top: 4px; color: var(--muted); font-weight: 700; }
+.detective-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.detective-option-card {
+  min-height: 150px;
+  padding: 18px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fffdfd;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.detective-option-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--green); background: #fff7fb; }
+.detective-option-card.correct { border-color: #1f8a4c; background: #e8f7ee; }
+.detective-option-visual { font-size: clamp(2.1rem, 4.2vw, 3rem); line-height: 1.2; letter-spacing: 2px; }
+.detective-option-card small { color: var(--muted); font-weight: 700; }
+.detective-next-row { margin-top: 18px; display: flex; justify-content: center; }
 .math-mode-card .start-visual { font-size: 3rem; padding: 18px 34px; }
 .math-mode-card h3 { margin: 6px 0 0; font-size: 1.45rem; }
 .math-mode-card p { margin: 0 0 8px; color: var(--muted); font-weight: 700; }
@@ -1093,7 +1260,9 @@ h1, h2, h3, p { margin-top: 0; }
   .candy-custom-amount { grid-template-columns: 1fr; gap: 8px; }
   .stamp-grid { grid-template-columns: repeat(3, 1fr); }
   .stamp-reward .result-frame { width: 150px; height: 150px; }
-  .word-card { grid-template-columns: 1fr; }
+  .word-card, .workshop-card { grid-template-columns: 1fr; }
+  .workshop-visual { min-height: 170px; }
+  .detective-options { grid-template-columns: 1fr; }
   .word-picture { min-height: 190px; font-size: 7rem; }
   .word-copy { padding: 20px; }
   .word-copy h2 { font-size: 2.8rem; }

@@ -129,6 +129,15 @@ export function speakText(text: string, enabled = true, rate = 0.82) {
   window.speechSynthesis.speak(utterance)
 }
 
+export function speakChinese(text: string, enabled = true, rate = 0.86) {
+  if (!enabled || !('speechSynthesis' in window)) return
+  window.speechSynthesis.cancel()
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = 'zh-CN'
+  utterance.rate = rate
+  window.speechSynthesis.speak(utterance)
+}
+
 export function speakWord(entry: WordEntry, enabled = true) {
   speakText(entry.word, enabled, 0.78)
 }

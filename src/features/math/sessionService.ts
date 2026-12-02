@@ -2,10 +2,17 @@ import { db } from '../../services/db'
 import type { MathAnswer, MathMode, MathSession, MathSettings } from '../../types'
 import { claimStampInTransaction } from '../../services/stamps'
 import { grantCandyInTransaction } from '../../services/economy'
-import { generateMulDivQuestions, generateQuestions } from './generator'
+import { generateMulDivQuestions, generateQuestions, generateReverseMixedQuestions, generateWordProblemQuestions } from './generator'
 
 export async function startMathSession(settings: MathSettings, mode: MathMode = 'add-sub'): Promise<MathSession> {
-  const questions = mode === 'mul-div' ? generateMulDivQuestions() : generateQuestions(settings)
+  const questions =
+    mode === 'mul-div'
+      ? generateMulDivQuestions()
+      : mode === 'reverse-mixed'
+        ? generateReverseMixedQuestions()
+        : mode === 'word-problem'
+          ? generateWordProblemQuestions()
+          : generateQuestions(settings)
   const session: MathSession = {
     id: crypto.randomUUID(),
     mode,
