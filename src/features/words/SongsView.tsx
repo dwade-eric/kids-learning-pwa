@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, Mic, Music, Square, Volume2, X } from 'lucide-react'
+import { Check, ChevronLeft, Mic, Music, Play, Square, Volume2, X } from 'lucide-react'
 import { SONGS, type SongEntry } from '../../data/songs'
 import {
   evaluateSentenceReading,
+  formatRecognitionError,
   recognitionSupported,
-  recognizeSpeech,
-  speakText,
-  type SentenceEvaluation
+  startSpeechRecognitionSession,
+  type SentenceEvaluation,
+  type SpeechSessionHandle
 } from '../../services/speech'
+import { playFullSong, playSongLine, stopSongPlayback } from '../../services/songPlayer'
 
 type ListenState = 'idle' | 'listening' | 'passed' | 'retry' | 'error'
 
@@ -20,31 +22,35 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
   const [selectedSong, setSelectedSong] = useState<SongEntry>()
   const [lineIndex, setLineIndex] = useState(0)
   const [passedLines, setPassedLines] = useState<Set<number>>(() => new Set())
+  const [playingMode, setPlayingMode] = useState<'none' | 'song' | 'bgm' | 'line'>('none')
   const [listenState, setListenState] = useState<ListenState>('idle')
+  const [liveTranscript, setLiveTranscript] = useState('')
   const [evaluation, setEvaluation] = useState<SentenceEvaluation>()
   const [errorMessage, setErrorMessage] = useState('')
-  const abortRef = useRef<AbortController | null>(null)
+  const sessionRef = useRef<SpeechSessionHandle | null>(null)
 
   const supported = recognitionSupported()
 
-  const stopAudioAndRecording = () => {
-    abortRef.current?.abort()
-    abortRef.current = null
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  const stopAll = () => {
+    sessionRef.current?.cancel()
+    sessionRef.current = null
+    stopSongPlayback()
+    setPlayingMode('none')
   }
 
-  useEffect(() => () => stopAudioAndRecording(), [])
+  useEffect(() => () => stopAll(), [])
 
   const resetFeedback = () => {
-    abortRef.current?.abort()
-    abortRef.current = null
+    sessionRef.current?.cancel()
+    sessionRef.current = null
     setListenState('idle')
+    setLiveTranscript('')
     setEvaluation(undefined)
     setErrorMessage('')
   }
 
   const openSong = (song: SongEntry) => {
-    stopAudioAndRecording()
+    stopAll()
     setSelectedSong(song)
     setLineIndex(0)
     setPassedLines(new Set())
@@ -52,22 +58,43 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
   }
 
   const closeSong = () => {
-    stopAudioAndRecording()
+    stopAll()
     setSelectedSong(undefined)
     resetFeedback()
   }
 
   const selectLine = (idx: number) => {
+    stopSongPlayback()
+    setPlayingMode('none')
     resetFeedback()
     setLineIndex(idx)
   }
 
-  const playLine = (text: string) => {
-    speakText(text, soundEnabled, 0.8)
+  const handlePlayLine = (song: SongEntry, idx: number, withVoice = true) => {
+    resetFeedback()
+    setLineIndex(idx)
+    setPlayingMode('line')
+    playSongLine(song, idx, {
+      withVoice,
+      soundEnabled,
+      onEnd: () => setPlayingMode('none')
+    })
   }
 
-  const playFullSong = (song: SongEntry) => {
-    speakText(song.lines.map((line) => line.text).join(' '), soundEnabled, 0.8)
+  const handlePlayFullSong = (song: SongEntry, withVoice: boolean) => {
+    resetFeedback()
+    setPlayingMode(withVoice ? 'song' : 'bgm')
+    playFullSong(song, {
+      withVoice,
+      soundEnabled,
+      onLineChange: (idx) => setLineIndex(idx),
+      onEnd: () => setPlayingMode('none')
+    })
+  }
+
+  const handleStopMusic = () => {
+    stopSongPlayback()
+    setPlayingMode('none')
   }
 
   const startListening = async () => {
@@ -77,22 +104,27 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
 
     if (!supported) {
       setListenState('error')
-      setErrorMessage('当前浏览器不支持录音识别，请使用 Chrome 或 Safari 打开')
+      setErrorMessage(formatRecognitionError('unsupported'))
       return
     }
 
-    stopAudioAndRecording()
-    const controller = new AbortController()
-    abortRef.current = controller
+    stopAll()
+    const handle = startSpeechRecognitionSession({
+      expectedText: currentLine.text,
+      onInterim: (text) => setLiveTranscript(text)
+    })
+    sessionRef.current = handle
     setListenState('listening')
+    setLiveTranscript('')
     setEvaluation(undefined)
     setErrorMessage('')
 
     try {
-      const transcripts = await recognizeSpeech(controller.signal)
-      if (controller.signal.aborted) return
+      const transcripts = await handle.promise
+      if (sessionRef.current !== handle) return
       const result = evaluateSentenceReading(currentLine.text, transcripts)
       setEvaluation(result)
+      setLiveTranscript('')
       if (result.passed) {
         setPassedLines((prev) => new Set(prev).add(lineIndex))
         setListenState('passed')
@@ -100,29 +132,17 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
         setListenState('retry')
       }
     } catch (error) {
-      if (controller.signal.aborted) {
-        setListenState('idle')
-        return
-      }
+      if (sessionRef.current !== handle) return
       const code = error instanceof Error ? error.message : 'unknown'
+      setLiveTranscript('')
       if (code === 'aborted') {
         setListenState('idle')
         return
       }
       setListenState('error')
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        setErrorMessage('请允许浏览器使用麦克风权限后再开始跟读')
-      } else if (code === 'no-speech') {
-        setErrorMessage('没有听到声音，请靠近麦克风大声朗读')
-      } else if (code === 'network') {
-        setErrorMessage('语音识别需要联网，请检查网络后重试')
-      } else if (code === 'unsupported') {
-        setErrorMessage('当前浏览器不支持录音识别，请使用 Chrome 或 Safari 打开')
-      } else {
-        setErrorMessage('录音识别失败，请再试一次')
-      }
+      setErrorMessage(formatRecognitionError(code))
     } finally {
-      if (abortRef.current === controller) abortRef.current = null
+      if (sessionRef.current === handle) sessionRef.current = null
     }
   }
 
@@ -173,9 +193,22 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
             <small>{selectedSong.chineseTitle}（已通过 {passedLines.size}/{selectedSong.lines.length} 句）</small>
           </div>
         </div>
-        <button className="sound-button" onClick={() => playFullSong(selectedSong)}>
-          <Volume2 size={22} /> 整首听
-        </button>
+        <div className="song-play-controls">
+          {playingMode !== 'none' ? (
+            <button className="button compact danger" onClick={handleStopMusic}>
+              <Square size={18} /> 停止播放
+            </button>
+          ) : (
+            <>
+              <button className="sound-button compact-sound" onClick={() => handlePlayFullSong(selectedSong, true)}>
+                <Play size={19} /> 旋律跟唱
+              </button>
+              <button className="button compact secondary" onClick={() => handlePlayFullSong(selectedSong, false)}>
+                <Music size={18} /> 纯音乐伴奏
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {allPassed && (
@@ -190,10 +223,11 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
         {selectedSong.lines.map((line, idx) => {
           const active = idx === lineIndex
           const passed = passedLines.has(idx)
+          const singingNow = active && playingMode !== 'none'
           return (
             <div
               key={`${selectedSong.id}-${idx}`}
-              className={`song-line-item ${active ? 'active' : ''} ${passed ? 'passed' : ''}`}
+              className={`song-line-item ${active ? 'active' : ''} ${passed ? 'passed' : ''} ${singingNow ? 'singing' : ''}`}
               onClick={() => selectLine(idx)}
               role="button"
               tabIndex={0}
@@ -204,18 +238,19 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
                 }
               }}
             >
-              <span className="song-line-num">{passed ? <Check size={18} /> : idx + 1}</span>
+              <span className="song-line-num">
+                {singingNow ? '🎵' : passed ? <Check size={18} /> : idx + 1}
+              </span>
               <div className="song-line-text">
                 <strong>{line.text}</strong>
                 <small>{line.translation}</small>
               </div>
               <button
                 className="icon-button bordered"
-                aria-label={`听第 ${idx + 1} 句发音`}
+                aria-label={`播放第 ${idx + 1} 句旋律和发音`}
                 onClick={(event) => {
                   event.stopPropagation()
-                  selectLine(idx)
-                  playLine(line.text)
+                  handlePlayLine(selectedSong, idx, true)
                 }}
               >
                 <Volume2 size={20} />
@@ -230,6 +265,13 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
           <span className="eyebrow">当前跟读 · 第 {lineIndex + 1} 句</span>
           <strong>{currentLine.text}</strong>
         </div>
+
+        {listenState === 'listening' && liveTranscript && (
+          <div className="live-transcript-box" role="status">
+            <span>正在听：</span>
+            <strong>{liveTranscript}</strong>
+          </div>
+        )}
 
         {listenState === 'passed' && evaluation && (
           <div className="pass-message sentence-pass">
@@ -247,7 +289,7 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
           <div className="sentence-feedback retry" role="status">
             <X size={20} />
             <div>
-              <strong>还不够准确（准确度 {evaluation.accuracy}%），再听一遍跟读试试吧</strong>
+              <strong>还不够准确（准确度 {evaluation.accuracy}%），再听一遍旋律跟唱试试吧</strong>
               {evaluation.bestTranscript && (
                 <small className="transcript-note">识别结果：{evaluation.bestTranscript}</small>
               )}
@@ -263,8 +305,8 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
         )}
 
         <div className="sentence-mic-actions">
-          <button className="sound-button" onClick={() => playLine(currentLine.text)}>
-            <Volume2 size={24} /> 听这句
+          <button className="sound-button" onClick={() => handlePlayLine(selectedSong, lineIndex, true)}>
+            <Music size={22} /> 旋律唱这句
           </button>
           <button
             className={`mic-button ${listenState === 'listening' ? 'listening' : ''}`}
@@ -274,9 +316,14 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
             <Mic size={26} /> {listenState === 'listening' ? '正在录音...' : '开启录音跟读'}
           </button>
           {listenState === 'listening' && (
-            <button className="button secondary" onClick={resetFeedback}>
-              <Square size={18} /> 取消
-            </button>
+            <>
+              <button className="button primary" onClick={() => sessionRef.current?.finish()}>
+                <Check size={18} /> 读完了
+              </button>
+              <button className="button secondary" onClick={resetFeedback}>
+                <Square size={18} /> 取消
+              </button>
+            </>
           )}
           {lineIndex < selectedSong.lines.length - 1 && passedLines.has(lineIndex) && (
             <button className="button primary" onClick={() => selectLine(lineIndex + 1)}>

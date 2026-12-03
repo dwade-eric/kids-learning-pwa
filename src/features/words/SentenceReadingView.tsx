@@ -3,10 +3,12 @@ import { Check, ChevronLeft, ChevronRight, Home, Mic, RotateCcw, Square, Volume2
 import { pickSentenceRound, SENTENCES_PER_ROUND, type SentenceEntry } from '../../data/sentences'
 import {
   evaluateSentenceReading,
+  formatRecognitionError,
   recognitionSupported,
-  recognizeSpeech,
   speakText,
-  type SentenceEvaluation
+  startSpeechRecognitionSession,
+  type SentenceEvaluation,
+  type SpeechSessionHandle
 } from '../../services/speech'
 
 type ListenState = 'idle' | 'listening' | 'passed' | 'retry' | 'error'
@@ -22,24 +24,33 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
   const [passedIds, setPassedIds] = useState<Set<string>>(() => new Set())
   const [completed, setCompleted] = useState(false)
   const [listenState, setListenState] = useState<ListenState>('idle')
+  const [liveTranscript, setLiveTranscript] = useState('')
   const [evaluation, setEvaluation] = useState<SentenceEvaluation>()
   const [errorMessage, setErrorMessage] = useState('')
-  const abortRef = useRef<AbortController | null>(null)
+  const sessionRef = useRef<SpeechSessionHandle | null>(null)
 
   const current = sentences[index]
   const isCurrentPassed = current ? passedIds.has(current.id) : false
   const supported = recognitionSupported()
 
-  const stopRecording = () => {
-    abortRef.current?.abort()
-    abortRef.current = null
+  const cancelRecording = () => {
+    sessionRef.current?.cancel()
+    sessionRef.current = null
   }
 
-  useEffect(() => () => stopRecording(), [])
+  const finishRecording = () => {
+    sessionRef.current?.finish()
+  }
+
+  useEffect(() => () => {
+    cancelRecording()
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  }, [])
 
   const resetSentenceFeedback = () => {
-    stopRecording()
+    cancelRecording()
     setListenState('idle')
+    setLiveTranscript('')
     setEvaluation(undefined)
     setErrorMessage('')
   }
@@ -54,31 +65,36 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
 
   const playPronunciation = () => {
     if (!current) return
-    speakText(current.text, soundEnabled, 0.82)
+    speakText(current.text, soundEnabled)
   }
 
   const startListening = async () => {
     if (!current || listenState === 'listening') return
     if (!supported) {
       setListenState('error')
-      setErrorMessage('当前浏览器不支持录音识别，请使用 Chrome 或 Safari 打开')
+      setErrorMessage(formatRecognitionError('unsupported'))
       return
     }
 
-    stopRecording()
+    cancelRecording()
     if ('speechSynthesis' in window) window.speechSynthesis.cancel()
 
-    const controller = new AbortController()
-    abortRef.current = controller
+    const handle = startSpeechRecognitionSession({
+      expectedText: current.text,
+      onInterim: (text) => setLiveTranscript(text)
+    })
+    sessionRef.current = handle
     setListenState('listening')
+    setLiveTranscript('')
     setEvaluation(undefined)
     setErrorMessage('')
 
     try {
-      const transcripts = await recognizeSpeech(controller.signal)
-      if (controller.signal.aborted) return
+      const transcripts = await handle.promise
+      if (sessionRef.current !== handle) return
       const result = evaluateSentenceReading(current.text, transcripts)
       setEvaluation(result)
+      setLiveTranscript('')
       if (result.passed) {
         setPassedIds((prev) => new Set(prev).add(current.id))
         setListenState('passed')
@@ -86,29 +102,17 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
         setListenState('retry')
       }
     } catch (error) {
-      if (controller.signal.aborted) {
-        setListenState('idle')
-        return
-      }
+      if (sessionRef.current !== handle) return
       const code = error instanceof Error ? error.message : 'unknown'
+      setLiveTranscript('')
       if (code === 'aborted') {
         setListenState('idle')
         return
       }
       setListenState('error')
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        setErrorMessage('请允许浏览器使用麦克风权限后再开始朗读')
-      } else if (code === 'no-speech') {
-        setErrorMessage('没有听到声音，请靠近麦克风大声朗读')
-      } else if (code === 'network') {
-        setErrorMessage('语音识别需要联网，请检查网络后重试')
-      } else if (code === 'unsupported') {
-        setErrorMessage('当前浏览器不支持录音识别，请使用 Chrome 或 Safari 打开')
-      } else {
-        setErrorMessage('录音识别失败，请再试一次')
-      }
+      setErrorMessage(formatRecognitionError(code))
     } finally {
-      if (abortRef.current === controller) abortRef.current = null
+      if (sessionRef.current === handle) sessionRef.current = null
     }
   }
 
@@ -140,7 +144,7 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
   return (
     <div className="word-learning">
       <div className="word-topline">
-        <button className="icon-button bordered" onClick={() => { stopRecording(); onExit() }} aria-label="返回英语跟我读">
+        <button className="icon-button bordered" onClick={() => { cancelRecording(); onExit() }} aria-label="返回英语跟我读">
           <ChevronLeft size={26} />
         </button>
         <div className="progress-track">
@@ -175,6 +179,12 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
           </div>
         ) : (
           <>
+            {listenState === 'listening' && liveTranscript && (
+              <div className="live-transcript-box" role="status">
+                <span>正在听：</span>
+                <strong>{liveTranscript}</strong>
+              </div>
+            )}
             {listenState === 'retry' && evaluation && (
               <div className="sentence-feedback retry" role="status">
                 <X size={20} />
@@ -194,7 +204,7 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
             )}
             <p>
               {listenState === 'listening'
-                ? '正在录音识别中，请大声清晰地朗读上面的句子...'
+                ? '正在录音识别中，请大声清晰地朗读上面的句子，读完会自动评测或点击「读完了」'
                 : '先点击「听一听发音」，再点击下方按钮开启录音朗读'}
             </p>
             <div className="sentence-mic-actions">
@@ -206,9 +216,14 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
                 <Mic size={30} /> {listenState === 'listening' ? '正在录音...' : '开启录音朗读'}
               </button>
               {listenState === 'listening' && (
-                <button className="button secondary" onClick={stopRecording}>
-                  <Square size={18} /> 取消
-                </button>
+                <>
+                  <button className="button primary" onClick={finishRecording}>
+                    <Check size={18} /> 读完了
+                  </button>
+                  <button className="button secondary" onClick={cancelRecording}>
+                    <Square size={18} /> 取消
+                  </button>
+                </>
               )}
             </div>
           </>

@@ -47,8 +47,8 @@ export default function PhonicsSpellingView({ soundEnabled, onExit }: PhonicsSpe
 
   useEffect(() => {
     if (stepState !== 'playing') return
-    if (currentPhonics) speakText(currentPhonics.word, soundEnabled, 0.78)
-    else if (currentSpelling) speakText(currentSpelling.word.word, soundEnabled, 0.78)
+    if (currentPhonics) speakText(currentPhonics.word, soundEnabled)
+    else if (currentSpelling) speakText(currentSpelling.word.word, soundEnabled)
   }, [currentPhonics, currentSpelling, soundEnabled, stepState])
 
   const startWorkshop = (nextMode: 'phonics' | 'spelling') => {
@@ -80,7 +80,7 @@ export default function PhonicsSpellingView({ soundEnabled, onExit }: PhonicsSpe
       if (addedCandy > 0) setCandiesEarned((c) => c + addedCandy)
     }
 
-    speakText(wordText, soundEnabled, 0.8)
+    speakText(wordText, soundEnabled)
     setFeedback(
       firstTry
         ? addedCandy > 0
@@ -242,7 +242,7 @@ export default function PhonicsSpellingView({ soundEnabled, onExit }: PhonicsSpe
               </span>
               <span>{currentPhonics.suffix}</span>
             </div>
-            <button className="sound-button" onClick={() => speakText(currentPhonics.word, soundEnabled, 0.78)}>
+            <button className="sound-button" onClick={() => speakText(currentPhonics.word, soundEnabled)}>
               <Volume2 size={24} /> 听发音
             </button>
             <div className="phonics-options">
@@ -268,7 +268,7 @@ export default function PhonicsSpellingView({ soundEnabled, onExit }: PhonicsSpe
             <span className="phonics-rule-tag">{currentSpelling.word.imageAlt}</span>
           </div>
           <div className="workshop-body">
-            <button className="sound-button" onClick={() => speakText(currentSpelling.word.word, soundEnabled, 0.78)}>
+            <button className="sound-button" onClick={() => speakText(currentSpelling.word.word, soundEnabled)}>
               <Volume2 size={24} /> 听单词发音
             </button>
 

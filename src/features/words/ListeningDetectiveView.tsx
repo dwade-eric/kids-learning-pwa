@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Home, RotateCcw, Search, Volume2 } from 'lucide-react'
 import { LISTENING_ROUND_SIZE, pickListeningRound, type ListeningQuestion } from '../../data/listening'
-import { speakText } from '../../services/speech'
+import { SLOW_ENGLISH_RATE, speakText } from '../../services/speech'
 import { grantCandy } from '../../services/economy'
 import { claimStamp } from '../../services/stamps'
 import { mediaAssetForStamp } from '../../assets/mediaAssets'
@@ -37,7 +37,7 @@ export default function ListeningDetectiveView({ soundEnabled, onExit }: Listeni
 
   useEffect(() => {
     if (status === 'playing' && current) {
-      speakText(current.audioText, soundEnabled, 0.82)
+      speakText(current.audioText, soundEnabled)
     }
   }, [status, index, current, soundEnabled])
 
@@ -160,15 +160,15 @@ export default function ListeningDetectiveView({ soundEnabled, onExit }: Listeni
           <div className="detective-audio-btns">
             <button
               className="button primary"
-              onClick={() => speakText(current.audioText, soundEnabled, 0.82)}
+              onClick={() => speakText(current.audioText, soundEnabled)}
             >
               <Volume2 size={22} /> 播放线索
             </button>
             <button
               className="button secondary"
-              onClick={() => speakText(current.audioText, soundEnabled, 0.6)}
+              onClick={() => speakText(current.audioText, soundEnabled, SLOW_ENGLISH_RATE)}
             >
-              🐢 慢速播放
+              🐢 超慢速播放
             </button>
           </div>
         </div>

@@ -10,6 +10,7 @@ declare global {
       readonly length: number
       [index: number]: {
         readonly length: number
+        readonly isFinal?: boolean
         [index: number]: { transcript: string }
       }
     }
@@ -19,18 +20,23 @@ declare global {
   }
   interface SpeechRecognitionInstance extends EventTarget {
     lang: string
+    continuous: boolean
     interimResults: boolean
     maxAlternatives: number
     onresult: ((event: SpeechRecognitionEvent) => void) | null
     onerror: ((event: SpeechRecognitionErrorEvent) => void) | null
     onend: (() => void) | null
     start(): void
+    stop(): void
     abort(): void
   }
   interface SpeechRecognitionConstructor {
     new (): SpeechRecognitionInstance
   }
 }
+
+export const DEFAULT_ENGLISH_RATE = 0.33
+export const SLOW_ENGLISH_RATE = 0.24
 
 export function normalizeTranscript(value: string) {
   return value.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').trim().replace(/\s+/g, ' ')
@@ -120,12 +126,43 @@ export function recognitionSupported() {
   return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
 }
 
-export function speakText(text: string, enabled = true, rate = 0.82) {
-  if (!enabled || !('speechSynthesis' in window)) return
+function selectEnglishVoice(voices: SpeechSynthesisVoice[]) {
+  const enUs = voices.filter((voice) => /^en[-_]us$/i.test(voice.lang))
+  return (
+    enUs.find((voice) => /samantha|alex|aria|jenny|google us english/i.test(voice.name))
+    ?? enUs[0]
+    ?? voices.find((voice) => /^en/i.test(voice.lang))
+  )
+}
+
+export function speakText(
+  text: string,
+  enabled = true,
+  rate = DEFAULT_ENGLISH_RATE,
+  pitch = 1,
+  onEnd?: () => void
+) {
+  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onEnd?.()
+    return
+  }
   window.speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = 'en-US'
   utterance.rate = rate
+  utterance.pitch = pitch
+  const voice = selectEnglishVoice(window.speechSynthesis.getVoices())
+  if (voice) utterance.voice = voice
+  if (onEnd) {
+    let called = false
+    const done = () => {
+      if (called) return
+      called = true
+      onEnd()
+    }
+    utterance.onend = done
+    utterance.onerror = done
+  }
   window.speechSynthesis.speak(utterance)
 }
 
@@ -139,58 +176,211 @@ export function speakChinese(text: string, enabled = true, rate = 0.86) {
 }
 
 export function speakWord(entry: WordEntry, enabled = true) {
-  speakText(entry.word, enabled, 0.78)
+  speakText(entry.word, enabled, DEFAULT_ENGLISH_RATE)
+}
+
+export function formatRecognitionError(code: string) {
+  if (code === 'not-allowed' || code === 'service-not-allowed') {
+    return '请允许浏览器使用麦克风权限后再开始朗读'
+  }
+  if (code === 'audio-capture') {
+    return '未检测到可用麦克风，请检查设备麦克风权限或设置'
+  }
+  if (code === 'no-speech') {
+    return '没有识别到声音，请靠近麦克风大声朗读（读完可点「读完了」）'
+  }
+  if (code === 'network') {
+    return '语音识别服务连接失败（Chrome 识别依赖 Google 服务，国内建议用 Safari 浏览器或检查网络）'
+  }
+  if (code === 'unsupported') {
+    return '当前浏览器不支持录音识别，请使用 Safari 或 Chrome 打开'
+  }
+  return `录音识别失败（${code}），请重试`
+}
+
+export interface SpeechSessionHandle {
+  promise: Promise<string[]>
+  finish: () => void
+  cancel: () => void
+}
+
+export interface SpeechSessionOptions {
+  expectedText?: string
+  onInterim?: (liveText: string) => void
+  silenceTimeoutMs?: number
+  maxDurationMs?: number
+}
+
+function collectCandidateTranscripts(results: SpeechRecognitionEvent['results']): string[] {
+  const segments: string[][] = []
+  for (let i = 0; i < results.length; i += 1) {
+    const result = results[i]
+    if (!result) continue
+    const alts: string[] = []
+    for (let j = 0; j < result.length; j += 1) {
+      const text = result[j]?.transcript?.trim()
+      if (text && !alts.includes(text)) alts.push(text)
+    }
+    if (alts.length > 0) segments.push(alts)
+  }
+
+  if (segments.length === 0) return []
+
+  const candidates = new Set<string>()
+  const primary = segments.map((alts) => alts[0]).join(' ').trim()
+  if (primary) candidates.add(primary)
+
+  // Also include alternative choices of the latest segment combined with earlier primary segments
+  const prefix = segments.slice(0, -1).map((alts) => alts[0]).join(' ').trim()
+  const lastAlts = segments[segments.length - 1] ?? []
+  for (const alt of lastAlts) {
+    const combined = prefix ? `${prefix} ${alt}` : alt
+    if (combined.trim()) candidates.add(combined.trim())
+    if (alt.trim()) candidates.add(alt.trim())
+  }
+
+  return [...candidates]
+}
+
+export function startSpeechRecognitionSession(options: SpeechSessionOptions = {}): SpeechSessionHandle {
+  const {
+    expectedText,
+    onInterim,
+    silenceTimeoutMs = 2200,
+    maxDurationMs = 12000
+  } = options
+
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+  if (!Recognition) {
+    return {
+      promise: Promise.reject(new Error('unsupported')),
+      finish: () => {},
+      cancel: () => {}
+    }
+  }
+
+  let recognition: SpeechRecognitionInstance | null = null
+  let settled = false
+  let cancelled = false
+  let captured: string[] = []
+  let silenceTimer: number | undefined
+  let maxTimer: number | undefined
+
+  const clearTimers = () => {
+    window.clearTimeout(silenceTimer)
+    window.clearTimeout(maxTimer)
+    silenceTimer = undefined
+    maxTimer = undefined
+  }
+
+  let resolvePromise!: (value: string[]) => void
+  let rejectPromise!: (reason: Error) => void
+
+  const promise = new Promise<string[]>((resolve, reject) => {
+    resolvePromise = resolve
+    rejectPromise = reject
+  })
+
+  const finalize = () => {
+    if (settled) return
+    settled = true
+    clearTimers()
+    if (cancelled) {
+      rejectPromise(new Error('aborted'))
+      return
+    }
+    if (captured.length > 0) {
+      resolvePromise(captured)
+    } else {
+      rejectPromise(new Error('no-speech'))
+    }
+  }
+
+  const finish = () => {
+    if (settled) return
+    clearTimers()
+    try {
+      recognition?.stop()
+    } catch {
+      finalize()
+    }
+    // Safety fallback in case browser does not fire onend promptly after stop()
+    window.setTimeout(finalize, 500)
+  }
+
+  const cancel = () => {
+    if (settled) return
+    cancelled = true
+    clearTimers()
+    try {
+      recognition?.abort()
+    } catch {
+      // ignore
+    }
+    finalize()
+  }
+
+  try {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    recognition = new Recognition()
+    recognition.lang = 'en-US'
+    recognition.continuous = true
+    recognition.interimResults = true
+    recognition.maxAlternatives = 5
+
+    recognition.onresult = (event) => {
+      if (settled || cancelled) return
+      const nextCandidates = collectCandidateTranscripts(event.results)
+      if (nextCandidates.length > 0) {
+        captured = nextCandidates
+        onInterim?.(nextCandidates[0])
+
+        if (expectedText && evaluateSentenceReading(expectedText, nextCandidates).passed) {
+          finish()
+          return
+        }
+
+        window.clearTimeout(silenceTimer)
+        silenceTimer = window.setTimeout(finish, silenceTimeoutMs)
+      }
+    }
+
+    recognition.onerror = (event) => {
+      if (settled) return
+      if (captured.length > 0 && (event.error === 'no-speech' || event.error === 'aborted')) {
+        finalize()
+        return
+      }
+      settled = true
+      clearTimers()
+      rejectPromise(new Error(event.error || 'unknown'))
+    }
+
+    recognition.onend = () => {
+      finalize()
+    }
+
+    maxTimer = window.setTimeout(finish, maxDurationMs)
+    recognition.start()
+  } catch (error) {
+    settled = true
+    clearTimers()
+    rejectPromise(error instanceof Error ? error : new Error('start-failed'))
+  }
+
+  return { promise, finish, cancel }
 }
 
 export function recognizeSpeech(signal?: AbortSignal): Promise<string[]> {
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
-  if (!Recognition) return Promise.reject(new Error('unsupported'))
-  return new Promise((resolve, reject) => {
-    const recognition = new Recognition()
-    let settled = false
-    const onAbort = () => {
-      if (settled) return
-      settled = true
-      recognition.abort()
-      reject(new Error('aborted'))
+  const session = startSpeechRecognitionSession()
+  if (signal) {
+    if (signal.aborted) {
+      session.cancel()
+    } else {
+      signal.addEventListener('abort', () => session.cancel(), { once: true })
     }
-    if (signal) {
-      if (signal.aborted) {
-        reject(new Error('aborted'))
-        return
-      }
-      signal.addEventListener('abort', onAbort, { once: true })
-    }
-    const cleanup = () => {
-      signal?.removeEventListener('abort', onAbort)
-    }
-    recognition.lang = 'en-US'
-    recognition.interimResults = false
-    recognition.maxAlternatives = 5
-    recognition.onresult = (event) => {
-      settled = true
-      cleanup()
-      const alternatives: string[] = []
-      const firstResult = event.results[0]
-      if (firstResult) {
-        for (let i = 0; i < firstResult.length; i += 1) {
-          const text = firstResult[i]?.transcript
-          if (text) alternatives.push(text)
-        }
-      }
-      resolve(alternatives)
-    }
-    recognition.onerror = (event) => {
-      settled = true
-      cleanup()
-      reject(new Error(event.error))
-    }
-    recognition.onend = () => {
-      cleanup()
-      if (!settled) reject(new Error('no-speech'))
-    }
-    recognition.start()
-  })
+  }
+  return session.promise
 }
 
 export function recognizeWord(): Promise<string> {

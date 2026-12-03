@@ -1,7 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { pickSentenceRound, SENTENCES_PER_ROUND } from '../src/data/sentences'
 import { SONGS } from '../src/data/songs'
-import { evaluateSentenceReading, matchesWord, normalizeTranscript } from '../src/services/speech'
+import { lineDurationMs, NOTE_FREQUENCIES } from '../src/services/songPlayer'
+import {
+  DEFAULT_ENGLISH_RATE,
+  evaluateSentenceReading,
+  formatRecognitionError,
+  matchesWord,
+  normalizeTranscript,
+  SLOW_ENGLISH_RATE,
+  startSpeechRecognitionSession
+} from '../src/services/speech'
 import type { WordEntry } from '../src/types'
 
 const entry: WordEntry = {
@@ -51,17 +60,148 @@ describe('speech matching', () => {
     expect(new Set(round.map((item) => item.id)).size).toBe(7)
   })
 
-  it('provides 20 unique beginner English songs with lyrics', () => {
+  it('provides 20 unique beginner English songs with valid melody notes and lyrics', () => {
     expect(SONGS).toHaveLength(20)
     expect(new Set(SONGS.map((song) => song.id)).size).toBe(20)
     SONGS.forEach((song) => {
       expect(song.title.length).toBeGreaterThan(0)
       expect(song.chineseTitle.length).toBeGreaterThan(0)
+      expect(song.bpm).toBeGreaterThanOrEqual(60)
       expect(song.lines.length).toBeGreaterThanOrEqual(4)
       song.lines.forEach((line) => {
         expect(line.text.length).toBeGreaterThan(0)
         expect(line.translation.length).toBeGreaterThan(0)
+        expect(line.notes.length).toBeGreaterThan(0)
+        expect(lineDurationMs(line.notes, song.bpm)).toBeGreaterThan(0)
+        line.notes.forEach(([noteName, beats]) => {
+          expect(NOTE_FREQUENCIES[noteName]).toBeGreaterThan(0)
+          expect(beats).toBeGreaterThan(0)
+        })
       })
     })
+  })
+
+  it('uses child-friendly slow English TTS rates and clear error messages', () => {
+    expect(DEFAULT_ENGLISH_RATE).toBeCloseTo(0.33, 2)
+    expect(SLOW_ENGLISH_RATE).toBeLessThan(DEFAULT_ENGLISH_RATE)
+    expect(formatRecognitionError('network')).toContain('Safari')
+    expect(formatRecognitionError('not-allowed')).toContain('麦克风权限')
+  })
+})
+
+describe('speech recognition session', () => {
+  const originalWindow = (globalThis as { window?: unknown }).window
+
+  afterEach(() => {
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window
+    } else {
+      ;(globalThis as { window?: unknown }).window = originalWindow
+    }
+  })
+
+  function installMockRecognition() {
+    let instance: {
+      lang: string
+      continuous: boolean
+      interimResults: boolean
+      maxAlternatives: number
+      onresult: ((event: SpeechRecognitionEvent) => void) | null
+      onerror: ((event: SpeechRecognitionErrorEvent) => void) | null
+      onend: (() => void) | null
+      stopped: boolean
+      aborted: boolean
+      start: () => void
+      stop: () => void
+      abort: () => void
+    } | null = null
+
+    class FakeRecognition {
+      lang = ''
+      continuous = false
+      interimResults = false
+      maxAlternatives = 1
+      onresult: ((event: SpeechRecognitionEvent) => void) | null = null
+      onerror: ((event: SpeechRecognitionErrorEvent) => void) | null = null
+      onend: (() => void) | null = null
+      stopped = false
+      aborted = false
+
+      constructor() {
+        instance = this
+      }
+
+      start() {}
+
+      stop() {
+        this.stopped = true
+        this.onend?.()
+      }
+
+      abort() {
+        this.aborted = true
+        this.onend?.()
+      }
+    }
+
+    ;(globalThis as { window?: unknown }).window = {
+      SpeechRecognition: FakeRecognition,
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis)
+    }
+
+    return () => {
+      if (!instance) throw new Error('FakeRecognition was not instantiated')
+      return instance
+    }
+  }
+
+  it('keeps interim-only transcripts and combines multiple segments instead of failing with no-speech', async () => {
+    const getInstance = installMockRecognition()
+    const interims: string[] = []
+    const session = startSpeechRecognitionSession({
+      onInterim: (text) => interims.push(text),
+      silenceTimeoutMs: 5000,
+      maxDurationMs: 10000
+    })
+
+    const rec = getInstance()
+    expect(rec.continuous).toBe(true)
+    expect(rec.interimResults).toBe(true)
+
+    rec.onresult?.({
+      results: {
+        length: 2,
+        0: { length: 1, isFinal: true, 0: { transcript: 'Twinkle twinkle' } },
+        1: { length: 1, isFinal: false, 0: { transcript: 'little star' } }
+      }
+    } as unknown as SpeechRecognitionEvent)
+
+    rec.onerror?.({ error: 'no-speech' } as SpeechRecognitionErrorEvent)
+    const transcripts = await session.promise
+
+    expect(interims).toContain('Twinkle twinkle little star')
+    expect(transcripts).toContain('Twinkle twinkle little star')
+  })
+
+  it('auto-finishes immediately when expectedText is already matched', async () => {
+    const getInstance = installMockRecognition()
+    const session = startSpeechRecognitionSession({
+      expectedText: 'I like red apples.',
+      silenceTimeoutMs: 5000,
+      maxDurationMs: 10000
+    })
+
+    const rec = getInstance()
+    rec.onresult?.({
+      results: {
+        length: 1,
+        0: { length: 1, isFinal: false, 0: { transcript: 'I like red apples' } }
+      }
+    } as unknown as SpeechRecognitionEvent)
+
+    const transcripts = await session.promise
+    expect(rec.stopped).toBe(true)
+    expect(evaluateSentenceReading('I like red apples.', transcripts).passed).toBe(true)
   })
 })
