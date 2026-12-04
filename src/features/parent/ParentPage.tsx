@@ -243,12 +243,25 @@ export default function ParentPage() {
           <h3>应用设置</h3>
           <SettingToggle label="发音与声音" checked={appSettings?.soundEnabled ?? true} onChange={(checked) => void updateApp({ soundEnabled: checked })} />
           <SettingToggle label="减少动画" checked={appSettings?.reducedMotion ?? false} onChange={(checked) => void updateApp({ reducedMotion: checked })} />
+          <div className="setting-row">
+            <span>玩具屋每日扭蛋上限</span>
+            <select
+              aria-label="玩具屋每日扭蛋上限"
+              value={appSettings?.dollhouseDailyGachaLimit ?? 10}
+              onChange={(event) => void updateApp({ dollhouseDailyGachaLimit: Number(event.target.value) })}
+            >
+              <option value={5}>每天 5 次</option>
+              <option value={10}>每天 10 次（推荐）</option>
+              <option value={20}>每天 20 次</option>
+              <option value={0}>不限制</option>
+            </select>
+          </div>
           <div className="danger-zone">
             <div><strong>清除学习记录</strong><small>设置会保留，此操作无法撤销</small></div>
             <button className="button danger" onClick={() => setConfirmClear('learning')}><Trash2 size={19} /> 清除</button>
           </div>
           <div className="danger-zone">
-            <div><strong>清除全部应用数据</strong><small>学习、奖励、数独、装扮和设置都会删除</small></div>
+            <div><strong>清除全部应用数据</strong><small>学习、奖励、数独、装扮、玩具屋和设置都会删除</small></div>
             <button className="button danger" onClick={() => setConfirmClear('all')}><Trash2 size={19} /> 全部清除</button>
           </div>
         </section>

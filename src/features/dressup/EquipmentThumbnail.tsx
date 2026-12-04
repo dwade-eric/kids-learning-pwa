@@ -41,9 +41,14 @@ export default function EquipmentThumbnail({ item }: { item: EquipmentItem }) {
     return () => { active = false }
   }, [accessorySrc, bodySrc, item.slot])
 
-  if (item.slot === 'hat' || item.slot === 'glasses') {
+  if (
+    item.slot === 'hat' ||
+    item.slot === 'glasses' ||
+    item.slot === 'cape' ||
+    item.slot === 'background'
+  ) {
     return (
-      <span className="equipment-thumbnail-composite">
+      <span className={`equipment-thumbnail-composite thumbnail-slot-${item.slot}`}>
         <EquipmentGraphic item={item} className="equipment-thumbnail-graphic" />
         {animatedSrc && (
           <img

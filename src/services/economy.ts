@@ -86,7 +86,12 @@ export async function grantCandyFromParent(amount: number) {
   return result.transaction
 }
 
-export async function spendCandyInTransaction(id: string, referenceId: string, amount: number) {
+export async function spendCandyInTransaction(
+  id: string,
+  referenceId: string,
+  amount: number,
+  source: CandySource = 'shop'
+) {
   const previous = await db.candyTransactions.get(id)
   if (previous) return previous
 
@@ -98,7 +103,7 @@ export async function spendCandyInTransaction(id: string, referenceId: string, a
   const transaction: CandyTransaction = {
     id,
     type: 'spend',
-    source: 'shop',
+    source,
     referenceId,
     amount: -amount,
     balanceAfter,

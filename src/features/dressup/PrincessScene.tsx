@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import type { AvatarAppearance } from '../../types'
-import { getDiffLayer, type ExtractOptions, type RegionBox } from './diffEngine'
+import type { AvatarAppearance, EquipmentSlot } from '../../types'
+import { getDiffLayer, getTransparentBase, type ExtractOptions, type RegionBox } from './diffEngine'
 import { getWhiteKeyedSprite } from './spriteEngine'
 import { ANIMATED_EQUIPMENT_ASSETS } from './animatedAssets'
 import { equipmentById } from './catalog'
+import BackgroundGraphic from './BackgroundGraphic'
+import { getDressUpBackground } from './backgrounds'
+import CapeGraphic from './CapeGraphic'
 import EquipmentGraphic from './EquipmentGraphic'
 import { GLASSES_SCENE_PLACEMENTS } from './GlassesGraphic'
 import { HAT_SCENE_PLACEMENTS } from './HatGraphic'
@@ -97,36 +100,74 @@ export const ACCESSORY_ASSETS: Record<string, string> = {
 export const BASE_IMG = '/anime-princess-default-v1.png'
 
 export const SLOT_REGIONS: Record<string, RegionBox> = {
-  hair:  { x0: 0,    y0: 0,    x1: 1,    y1: 0.62 },
-  top:   { x0: 0.08, y0: 0.19, x1: 0.92, y1: 0.38 },
-  dress: { x0: 0,    y0: 0.35, x1: 1,    y1: 0.94 },
-  shoes: { x0: 0.12, y0: 0.76, x1: 0.88, y1: 1 }
+  hair:  { x0: 0,    y0: 0,     x1: 1,    y1: 0.62 },
+  top:   { x0: 0.14, y0: 0.185, x1: 0.86, y1: 0.376 },
+  dress: { x0: 0.04, y0: 0.352, x1: 0.96, y1: 0.94 },
+  shoes: { x0: 0.18, y0: 0.77,  x1: 0.82, y1: 1 }
 }
 
 export const SLOT_EXTRACT: Record<string, ExtractOptions> = {
   hair:  { threshold: 22, minNeighbours: 5 },
-  top:   { threshold: 22, minNeighbours: 6 },
-  dress: { threshold: 22, minNeighbours: 6 },
+  top:   { threshold: 22, minNeighbours: 5 },
+  dress: { threshold: 22, minNeighbours: 5, protectArmSkin: true },
   shoes: { threshold: 22, minNeighbours: 5 }
 }
 
 /**
- * Anchor each accessory to a body landmark measured from the base render
- * (skin-tone scan of the 1024×1536 canvas):
- *   face centre  y 11%, x 48%
- *   neck         y 17%, x 50%
- *   raised hand  y 21%, x 27%
- * Each sprite is centred on its anchor via translate(-50%,-50%).
+ * Paper-doll Z-index order (back to front) modeled after Barbee & Friends:
+ *   background (1) -> capeBack (3) -> baseBody (5) -> hairBack (6) ->
+ *   shoes (7) -> top (8) -> dress (9) -> capeFront (10) -> luxuryEffect (11) ->
+ *   hairFront (13) -> necklace (15) -> glasses (17) -> hairclip (19) ->
+ *   hat (21) -> weapon (23)
  */
-const ACCESSORY_ANCHORS: Record<string, { top: string; left: string; width: string; height?: string; rotate?: string }> = {
-  hairclip: { top: '9%',  left: '48%', width: '16%', rotate: '-16deg' },
-  hat:      { top: '5%',  left: '49%', width: '48%' },
-  necklace: { top: '27%', left: '50%', width: '11%' },
-  weapon:   { top: '50%', left: '75%', width: '11%', rotate: '8deg' }
+export const SCENE_LAYER_Z_INDEX = {
+  background: 1,
+  capeBack: 3,
+  base: 5,
+  hairBack: 6,
+  shoes: 7,
+  top: 8,
+  dress: 9,
+  capeFront: 10,
+  luxuryEffect: 11,
+  hairFront: 13,
+  necklace: 15,
+  glasses: 17,
+  hairclip: 19,
+  hat: 21,
+  weapon: 23
+} as const
+
+type AnchorConfig = { top: string; left: string; width: string; height?: string; rotate?: string }
+
+const CROWN_CLIP_IDS = new Set(['clip-crown', 'clip-halo'])
+
+/**
+ * Calibrated accessory anchors measured against anime-princess-default-v1.png:
+ *   crown of head  y 4.5%,  x 50%
+ *   side hairclip  y 9.8%,  x 40.5% (avoids forehead & hat brim collision)
+ *   eyes           y 13.1%, x 50%
+ *   collarbone     y 22.2%, x 50%
+ *   lowered hand   y 48.5%, x 74.5%
+ */
+export const ACCESSORY_ANCHORS: Record<string, AnchorConfig> = {
+  hairclip: { top: '9.8%',  left: '40.5%', width: '11%', rotate: '-14deg' },
+  hat:      { top: '5.5%',  left: '50%',   width: '35%' },
+  necklace: { top: '22.2%', left: '50%',   width: '13%' },
+  weapon:   { top: '48.5%', left: '74.5%', width: '17%', rotate: '12deg' }
 }
 
-const BODY_SLOTS: (keyof AvatarAppearance['equipped'])[] = ['shoes', 'dress', 'top', 'hair']
-const ACCESSORY_SLOTS: (keyof AvatarAppearance['equipped'])[] = ['hat', 'glasses', 'hairclip', 'necklace', 'weapon']
+function getAccessoryAnchor(slot: EquipmentSlot, itemId: string): AnchorConfig | undefined {
+  if (slot === 'hat') return HAT_SCENE_PLACEMENTS[itemId]
+  if (slot === 'glasses') return GLASSES_SCENE_PLACEMENTS[itemId]
+  if (slot === 'hairclip' && CROWN_CLIP_IDS.has(itemId)) {
+    return { top: '4.5%', left: '50%', width: '17%' }
+  }
+  return ACCESSORY_ANCHORS[slot]
+}
+
+const BODY_SLOTS: (keyof AvatarAppearance['equipped'])[] = ['shoes', 'top', 'dress']
+const ACCESSORY_SLOTS: (keyof AvatarAppearance['equipped'])[] = ['necklace', 'glasses', 'hairclip', 'hat', 'weapon']
 
 export default function PrincessScene({
   appearance,
@@ -135,6 +176,11 @@ export default function PrincessScene({
   appearance: AvatarAppearance
   waveKey: number
 }) {
+  const hairItemId = appearance.equipped.hair
+  const capeItemId = appearance.equipped.cape
+  const backgroundItemId = appearance.equipped.background
+  const activeBackground = getDressUpBackground(backgroundItemId)
+
   const bodyItems = BODY_SLOTS
     .map((slot) => ({ slot, itemId: appearance.equipped[slot] }))
     .filter((e): e is { slot: keyof AvatarAppearance['equipped']; itemId: string } => Boolean(e.itemId))
@@ -145,10 +191,43 @@ export default function PrincessScene({
 
   const gridCell = { gridArea: '1/1' } as const
 
+  const [baseCutout, setBaseCutout] = useState<string>(BASE_IMG)
+  const [hairLayers, setHairLayers] = useState<{ back?: string; front?: string }>({})
   const [bodyLayers, setBodyLayers] = useState<Record<string, string | null>>({})
   const [accessorySprites, setAccessorySprites] = useState<Record<string, string | null>>({})
 
   const loadAssets = useCallback(async () => {
+    const activeHairSrc = hairItemId ? BODY_LAYER_ASSETS[hairItemId] : undefined
+
+    try {
+      const cutout = await getTransparentBase(BASE_IMG, activeHairSrc)
+      if (cutout) setBaseCutout(cutout)
+    } catch {
+      setBaseCutout(BASE_IMG)
+    }
+
+    if (hairItemId && activeHairSrc) {
+      try {
+        const [back, front] = await Promise.all([
+          getDiffLayer(BASE_IMG, activeHairSrc, {
+            ...SLOT_EXTRACT.hair,
+            region: SLOT_REGIONS.hair,
+            hairPass: 'back'
+          }),
+          getDiffLayer(BASE_IMG, activeHairSrc, {
+            ...SLOT_EXTRACT.hair,
+            region: SLOT_REGIONS.hair,
+            hairPass: 'front'
+          })
+        ])
+        setHairLayers({ back, front })
+      } catch {
+        setHairLayers({})
+      }
+    } else {
+      setHairLayers({})
+    }
+
     const bodyEntries: Record<string, string | null> = {}
     for (const { slot, itemId } of bodyItems) {
       const src = BODY_LAYER_ASSETS[itemId]
@@ -178,26 +257,76 @@ export default function PrincessScene({
 
     setBodyLayers((prev) => ({ ...prev, ...bodyEntries }))
     setAccessorySprites((prev) => ({ ...prev, ...accEntries }))
-  }, [appearance.equipped])
+  }, [appearance.equipped, hairItemId])
 
   useEffect(() => {
     void loadAssets()
   }, [loadAssets])
 
   return (
-    <div className="princess-3d-scene anime-princess-scene" aria-label="可挥手的立体公主">
-      <div className={`anime-princess-stage ${waveKey > 0 ? 'is-waving' : ''}`} key={waveKey}>
-        <div className="anime-princess-canvas">
-          <img className="anime-princess-art" style={gridCell} src={BASE_IMG} alt="公主立绘" />
+    <div
+      className={`princess-3d-scene anime-princess-scene ${activeBackground ? `has-scene-bg scene-bg-${activeBackground.theme}` : ''}`}
+      aria-label="可挥手的立体公主"
+    >
+      {backgroundItemId && activeBackground && (
+        <div className="dressup-scene-backdrop" style={{ zIndex: SCENE_LAYER_Z_INDEX.background }} aria-hidden="true">
+          <BackgroundGraphic itemId={backgroundItemId} className="dressup-scene-bg-art" />
+          <div
+            className="dressup-scene-atmosphere"
+            style={{ background: `radial-gradient(circle at 50% 24%, ${activeBackground.glowColor} 0%, transparent 64%)` }}
+          />
+        </div>
+      )}
 
+      <div className={`anime-princess-stage ${waveKey > 0 ? 'is-waving' : ''}`} key={waveKey}>
+        <div
+          className="princess-floor-shadow"
+          style={{ opacity: activeBackground?.floorShadowOpacity ?? 0.16 }}
+          aria-hidden="true"
+        />
+        <div className="anime-princess-canvas">
+          {/* z=3: Cape back drape behind body, arms, hair and dress */}
+          {capeItemId && (
+            <CapeGraphic
+              itemId={capeItemId}
+              layer="back"
+              className="anime-princess-art cape-scene-layer"
+              style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.capeBack, pointerEvents: 'none' }}
+            />
+          )}
+
+          {/* z=5: Transparent base character (with old base hair cleanly erased when custom hair worn) */}
+          <img
+            className="anime-princess-art"
+            style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.base }}
+            src={baseCutout}
+            alt="公主立绘"
+          />
+
+          {/* z=6: Back hair strands / ponytails behind shoulders & clothes */}
+          {hairItemId && hairLayers.back && (
+            <img
+              key={`hair-back:${hairItemId}`}
+              className="anime-princess-art diff-overlay"
+              style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.hairBack }}
+              src={hairLayers.back}
+              alt=""
+              aria-hidden="true"
+            />
+          )}
+
+          {/* z=7..9: Shoes -> Top (tucked in) -> Dress (waistband cleanly over top) */}
           {bodyItems.map(({ slot, itemId }) => {
             const src = bodyLayers[`${slot}:${itemId}`]
             if (!src) return null
+            const zIndex = slot === 'shoes'
+              ? SCENE_LAYER_Z_INDEX.shoes
+              : slot === 'top' ? SCENE_LAYER_Z_INDEX.top : SCENE_LAYER_Z_INDEX.dress
             return (
               <img
                 key={`${slot}:${itemId}`}
                 className="anime-princess-art diff-overlay"
-                style={gridCell}
+                style={{ ...gridCell, zIndex }}
                 src={src}
                 alt=""
                 aria-hidden="true"
@@ -205,22 +334,45 @@ export default function PrincessScene({
             )
           })}
 
+          {/* z=10: Cape front shoulder mantle & clasp over neckline */}
+          {capeItemId && (
+            <CapeGraphic
+              itemId={capeItemId}
+              layer="front"
+              className="anime-princess-art cape-scene-layer"
+              style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.capeFront, pointerEvents: 'none' }}
+            />
+          )}
+
+          {/* z=11: Luxury outfit shimmer & animated aura */}
           {bodyItems.map(({ slot, itemId }) => getLuxuryOutfit(itemId) && (
             <LuxuryOutfitEffect
               key={`effect:${slot}:${itemId}`}
               itemId={itemId}
               className="anime-princess-art"
-              style={gridCell}
+              style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.luxuryEffect }}
             />
           ))}
 
+          {/* z=13: Front hair crown, bangs and face-framing locks */}
+          {hairItemId && hairLayers.front && (
+            <img
+              key={`hair-front:${hairItemId}`}
+              className="anime-princess-art diff-overlay"
+              style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.hairFront }}
+              src={hairLayers.front}
+              alt=""
+              aria-hidden="true"
+            />
+          )}
+
+          {/* z=15..23: Calibrated accessories in strict front-to-back order */}
           {accessoryItems.map(({ slot, itemId }) => {
             const src = accessorySprites[`${slot}:${itemId}`]
-            const anchor = slot === 'hat'
-              ? HAT_SCENE_PLACEMENTS[itemId]
-              : slot === 'glasses' ? GLASSES_SCENE_PLACEMENTS[itemId] : ACCESSORY_ANCHORS[slot]
+            const anchor = getAccessoryAnchor(slot, itemId)
             const animated = Boolean(ANIMATED_EQUIPMENT_ASSETS[itemId])
             const item = equipmentById(itemId)
+            const zIndex = SCENE_LAYER_Z_INDEX[slot as keyof typeof SCENE_LAYER_Z_INDEX] ?? 20
             if (!anchor || !item) return null
             if (!src && (slot === 'hat' || slot === 'glasses')) {
               return (
@@ -235,7 +387,7 @@ export default function PrincessScene({
                     width: anchor.width,
                     height: 'auto',
                     transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
-                    zIndex: 20,
+                    zIndex,
                     pointerEvents: 'none'
                   }}
                 />
@@ -253,7 +405,7 @@ export default function PrincessScene({
                   width: anchor.width,
                   height: 'auto',
                   transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
-                  zIndex: 20,
+                  zIndex,
                   pointerEvents: 'none'
                 } as CSSProperties}
                 src={src}
@@ -265,9 +417,8 @@ export default function PrincessScene({
 
           {accessoryItems.map(({ slot, itemId }) => {
             const src = ANIMATED_EQUIPMENT_ASSETS[itemId]
-            const anchor = slot === 'hat'
-              ? HAT_SCENE_PLACEMENTS[itemId]
-              : slot === 'glasses' ? GLASSES_SCENE_PLACEMENTS[itemId] : ACCESSORY_ANCHORS[slot]
+            const anchor = getAccessoryAnchor(slot, itemId)
+            const zIndex = (SCENE_LAYER_Z_INDEX[slot as keyof typeof SCENE_LAYER_Z_INDEX] ?? 20) + 1
             if (!src || !anchor) return null
             return (
               <img
@@ -280,7 +431,7 @@ export default function PrincessScene({
                   width: anchor.width,
                   height: 'auto',
                   transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
-                  zIndex: 20,
+                  zIndex,
                   pointerEvents: 'none'
                 } as CSSProperties}
                 src={src}

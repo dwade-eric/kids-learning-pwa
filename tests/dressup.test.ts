@@ -2,11 +2,20 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../src/services/db'
 import { buyEquipment, equipItem, loadDressUpState, sellEquipment } from '../src/features/dressup/service'
-import { EQUIPMENT_CATALOG, LUXURY_PRICE_LEVELS, PREMIUM_PRICE_LEVELS } from '../src/features/dressup/catalog'
+import {
+  BACKGROUND_PRICE_LEVELS,
+  CAPE_PRICE_LEVELS,
+  EQUIPMENT_CATALOG,
+  LUXURY_PRICE_LEVELS,
+  PREMIUM_PRICE_LEVELS
+} from '../src/features/dressup/catalog'
 import { ANIMATED_EQUIPMENT_ASSETS } from '../src/features/dressup/animatedAssets'
+import { DRESSUP_BACKGROUNDS, DRESSUP_BACKGROUND_IDS } from '../src/features/dressup/backgrounds'
+import { CAPE_ARTWORK, CAPE_ARTWORK_IDS } from '../src/features/dressup/CapeGraphic'
 import { GLASSES_ARTWORK, GLASSES_ARTWORK_IDS, GLASSES_SCENE_PLACEMENTS } from '../src/features/dressup/GlassesGraphic'
 import { HAT_ARTWORK, HAT_ARTWORK_IDS, HAT_SCENE_PLACEMENTS } from '../src/features/dressup/HatGraphic'
 import { LUXURY_OUTFIT_CONFIGS, LUXURY_OUTFIT_IDS } from '../src/features/dressup/luxuryOutfits'
+import { ACCESSORY_ANCHORS, SCENE_LAYER_Z_INDEX } from '../src/features/dressup/PrincessScene'
 
 describe('dress-up shop', () => {
   beforeEach(async () => {
@@ -22,10 +31,18 @@ describe('dress-up shop', () => {
     const counts = new Map<string, number>()
     EQUIPMENT_CATALOG.forEach((item) => {
       counts.set(item.slot, (counts.get(item.slot) ?? 0) + 1)
-      expect(item.price).toBeGreaterThanOrEqual(item.slot === 'hat' || item.slot === 'glasses' ? 100 : 30)
+      expect(item.price).toBeGreaterThanOrEqual(
+        item.slot === 'cape' || item.slot === 'background'
+          ? 200
+          : item.slot === 'hat' || item.slot === 'glasses' ? 100 : 30
+      )
       const maximum = item.slot === 'top' || item.slot === 'dress'
         ? 350
-        : item.slot === 'hat' || item.slot === 'glasses' ? 500 : 200
+        : item.slot === 'hat' || item.slot === 'glasses'
+          ? 500
+          : item.slot === 'cape'
+            ? 380
+            : item.slot === 'background' ? 360 : 200
       expect(item.price).toBeLessThanOrEqual(maximum)
     })
 
@@ -33,12 +50,14 @@ describe('dress-up shop', () => {
       hair: 10,
       hat: 10,
       glasses: 10,
+      cape: 5,
       top: 13,
       dress: 13,
       shoes: 10,
       hairclip: 10,
       necklace: 10,
-      weapon: 10
+      weapon: 10,
+      background: 5
     })
     expect(EQUIPMENT_CATALOG.filter((item) => item.animated)).toHaveLength(21)
   })
@@ -206,5 +225,58 @@ describe('dress-up shop', () => {
     const result = await sellEquipment('hair-rose')
     expect(result.refund).toBe(23)
     expect((await db.candyWallet.get('primary'))?.balance).toBe(78)
+  })
+
+  it('provides the five curated capes starting at 200 candy with dual-layer artwork', () => {
+    const capes = EQUIPMENT_CATALOG.filter((item) => item.slot === 'cape')
+    expect(capes.map((item) => item.price)).toEqual(CAPE_PRICE_LEVELS)
+    expect(CAPE_PRICE_LEVELS[0]).toBe(200)
+    expect([...CAPE_ARTWORK_IDS].sort()).toEqual(capes.map((item) => item.id).sort())
+
+    const familyCounts = capes.reduce<Record<string, number>>((acc, item) => {
+      const family = CAPE_ARTWORK[item.id].family
+      acc[family] = (acc[family] ?? 0) + 1
+      return acc
+    }, {})
+    expect(familyCounts).toEqual({ gradient: 2, royal: 2, plush: 1 })
+  })
+
+  it('provides garden, palace, amusement, school, and bedroom backgrounds starting at 200 candy', () => {
+    const backgrounds = EQUIPMENT_CATALOG.filter((item) => item.slot === 'background')
+    expect(backgrounds.map((item) => item.price)).toEqual(BACKGROUND_PRICE_LEVELS)
+    expect(BACKGROUND_PRICE_LEVELS[0]).toBe(200)
+    expect([...DRESSUP_BACKGROUND_IDS].sort()).toEqual(backgrounds.map((item) => item.id).sort())
+    expect(backgrounds.map((item) => DRESSUP_BACKGROUNDS[item.id].theme)).toEqual([
+      'garden',
+      'palace',
+      'amusement',
+      'school',
+      'bedroom'
+    ])
+  })
+
+  it('orders paper-doll layers strictly from background to front accessories to prevent clipping', () => {
+    const orderedKeys: (keyof typeof SCENE_LAYER_Z_INDEX)[] = [
+      'background',
+      'capeBack',
+      'base',
+      'hairBack',
+      'shoes',
+      'top',
+      'dress',
+      'capeFront',
+      'luxuryEffect',
+      'hairFront',
+      'necklace',
+      'glasses',
+      'hairclip',
+      'hat',
+      'weapon'
+    ]
+    for (let i = 1; i < orderedKeys.length; i += 1) {
+      expect(SCENE_LAYER_Z_INDEX[orderedKeys[i]]).toBeGreaterThan(SCENE_LAYER_Z_INDEX[orderedKeys[i - 1]])
+    }
+    expect(Number.parseFloat(ACCESSORY_ANCHORS.necklace.top)).toBeLessThan(24)
+    expect(Number.parseFloat(ACCESSORY_ANCHORS.hairclip.left)).not.toBe(50)
   })
 })

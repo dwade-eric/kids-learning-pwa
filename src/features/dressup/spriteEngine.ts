@@ -1,15 +1,10 @@
 /**
- * Turn a white-background accessory render into a transparent-background sprite.
+ * Turn a white-background accessory render into a clean transparent sprite.
  *
- * A naive "keep every non-white pixel" pass is not enough: these renders carry
- * soft vignetting and drop shadows, so the non-white bounding box spans almost
- * the whole canvas and the crop becomes a no-op.
- *
- * So the extraction isolates the accessory itself:
- *   1. binarise  — strict white cutoff
- *   2. despeckle — drop isolated pixels (kills shadow speckle)
- *   3. largest connected component — keep only the accessory blob
- *   4. crop      — tighten to that blob so anchoring is predictable
+ * Uses border flood-fill instead of a global white cutoff so interior white
+ * details (pearls, diamonds, ribbon highlights, sparkles) stay 100% opaque,
+ * while exterior white backdrop and soft vignetting are cleanly keyed out
+ * with anti-aliased edge feathering.
  */
 
 export interface KeyedSprite {
@@ -18,8 +13,19 @@ export interface KeyedSprite {
   aspect: number
 }
 
-const WHITE_CUTOFF = 214
+const WHITE_CUTOFF = 220
+const MAX_CHROMA = 26
 const MIN_NEIGHBOURS = 3
+
+function isOuterBackdropPixel(px: Uint8ClampedArray, i: number): boolean {
+  const r = px[i]
+  const g = px[i + 1]
+  const b = px[i + 2]
+  if (r < WHITE_CUTOFF || g < WHITE_CUTOFF || b < WHITE_CUTOFF) return false
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  return max - min <= MAX_CHROMA
+}
 
 export async function extractWhiteKeyedSprite(src: string): Promise<KeyedSprite | null> {
   const img = await loadImage(src)
@@ -35,21 +41,59 @@ export async function extractWhiteKeyedSprite(src: string): Promise<KeyedSprite 
   const image = ctx.getImageData(0, 0, w, h)
   const px = image.data
 
-  // 1. binarise against a strict white cutoff
-  const solid = new Uint8Array(w * h)
-  for (let p = 0; p < w * h; p += 1) {
-    const i = p * 4
-    const isBackground =
-      px[i] >= WHITE_CUTOFF && px[i + 1] >= WHITE_CUTOFF && px[i + 2] >= WHITE_CUTOFF
-    if (!isBackground) solid[p] = 1
+  // 1. flood-fill exterior white/vignette background from all 4 borders
+  const bg = new Uint8Array(w * h)
+  const stack = new Int32Array(w * h)
+  let top = 0
+
+  const seed = (x: number, y: number) => {
+    const p = y * w + x
+    if (bg[p]) return
+    if (!isOuterBackdropPixel(px, p * 4)) return
+    bg[p] = 1
+    stack[top] = p
+    top += 1
   }
 
-  // 2. despeckle
+  for (let x = 0; x < w; x += 1) {
+    seed(x, 0)
+    seed(x, h - 1)
+  }
+  for (let y = 1; y < h - 1; y += 1) {
+    seed(0, y)
+    seed(w - 1, y)
+  }
+
+  while (top > 0) {
+    top -= 1
+    const p = stack[top]
+    const y = (p / w) | 0
+    const x = p - y * w
+
+    if (x > 0) {
+      const q = p - 1
+      if (!bg[q] && isOuterBackdropPixel(px, q * 4)) { bg[q] = 1; stack[top] = q; top += 1 }
+    }
+    if (x < w - 1) {
+      const q = p + 1
+      if (!bg[q] && isOuterBackdropPixel(px, q * 4)) { bg[q] = 1; stack[top] = q; top += 1 }
+    }
+    if (y > 0) {
+      const q = p - w
+      if (!bg[q] && isOuterBackdropPixel(px, q * 4)) { bg[q] = 1; stack[top] = q; top += 1 }
+    }
+    if (y < h - 1) {
+      const q = p + w
+      if (!bg[q] && isOuterBackdropPixel(px, q * 4)) { bg[q] = 1; stack[top] = q; top += 1 }
+    }
+  }
+
+  // 2. despeckle foreground
   const cleaned = new Uint8Array(w * h)
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const p = y * w + x
-      if (!solid[p]) continue
+      if (bg[p]) continue
       let n = 0
       for (let dy = -1; dy <= 1; dy += 1) {
         for (let dx = -1; dx <= 1; dx += 1) {
@@ -57,24 +101,23 @@ export async function extractWhiteKeyedSprite(src: string): Promise<KeyedSprite 
           const ny = y + dy
           const nx = x + dx
           if (ny < 0 || ny >= h || nx < 0 || nx >= w) continue
-          if (solid[ny * w + nx]) n += 1
+          if (!bg[ny * w + nx]) n += 1
         }
       }
       if (n >= MIN_NEIGHBOURS) cleaned[p] = 1
     }
   }
 
-  // 3. largest connected component (4-way flood fill, iterative)
+  // 3. connected components — keep main blob plus substantial companion parts (>= 4% of main)
   const label = new Int32Array(w * h).fill(-1)
-  const stack = new Int32Array(w * h)
-  let best = { id: -1, size: 0, x0: 0, y0: 0, x1: 0, y1: 0 }
+  const components: { id: number; size: number; x0: number; y0: number; x1: number; y1: number }[] = []
   let nextId = 0
 
   for (let start = 0; start < w * h; start += 1) {
     if (!cleaned[start] || label[start] !== -1) continue
     const id = nextId
     nextId += 1
-    let top = 0
+    top = 0
     stack[top] = start
     top += 1
     label[start] = id
@@ -113,24 +156,58 @@ export async function extractWhiteKeyedSprite(src: string): Promise<KeyedSprite 
       }
     }
 
-    if (size > best.size) best = { id, size, x0: minX, y0: minY, x1: maxX, y1: maxY }
+    components.push({ id, size, x0: minX, y0: minY, x1: maxX, y1: maxY })
   }
 
-  if (best.id < 0) return null
+  if (components.length === 0) return null
+  components.sort((a, b) => b.size - a.size)
+  const mainSize = components[0].size
+  const keptIds = new Set<number>()
+  let cropX0 = w
+  let cropY0 = h
+  let cropX1 = 0
+  let cropY1 = 0
 
-  // write binary alpha: only the winning blob survives
-  for (let p = 0; p < w * h; p += 1) {
-    px[p * 4 + 3] = label[p] === best.id ? 255 : 0
+  for (const comp of components) {
+    if (comp.size >= Math.max(40, mainSize * 0.04)) {
+      keptIds.add(comp.id)
+      cropX0 = Math.min(cropX0, comp.x0)
+      cropY0 = Math.min(cropY0, comp.y0)
+      cropX1 = Math.max(cropX1, comp.x1)
+      cropY1 = Math.max(cropY1, comp.y1)
+    }
+  }
+
+  // 4. write soft anti-aliased alpha along foreground boundary
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const p = y * w + x
+      const i = p * 4
+      if (!keptIds.has(label[p])) {
+        px[i + 3] = 0
+        continue
+      }
+      let bgNeighbours = 0
+      if (x > 0 && !keptIds.has(label[p - 1])) bgNeighbours += 1
+      if (x < w - 1 && !keptIds.has(label[p + 1])) bgNeighbours += 1
+      if (y > 0 && !keptIds.has(label[p - w])) bgNeighbours += 1
+      if (y < h - 1 && !keptIds.has(label[p + w])) bgNeighbours += 1
+      if (bgNeighbours > 0) {
+        const lum = (px[i] + px[i + 1] + px[i + 2]) / 3
+        px[i + 3] = lum > 210 ? 150 : 220
+      } else {
+        px[i + 3] = 255
+      }
+    }
   }
   ctx.putImageData(image, 0, 0)
 
-  // 4. crop to the blob
-  const cw = best.x1 - best.x0 + 1
-  const ch = best.y1 - best.y0 + 1
+  const cw = cropX1 - cropX0 + 1
+  const ch = cropY1 - cropY0 + 1
   const cropped = document.createElement('canvas')
   cropped.width = cw
   cropped.height = ch
-  cropped.getContext('2d')!.drawImage(canvas, best.x0, best.y0, cw, ch, 0, 0, cw, ch)
+  cropped.getContext('2d')!.drawImage(canvas, cropX0, cropY0, cw, ch, 0, 0, cw, ch)
 
   return { dataUrl: cropped.toDataURL('image/png'), aspect: cw / ch }
 }

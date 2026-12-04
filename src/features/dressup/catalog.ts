@@ -4,13 +4,18 @@ export const SLOT_LABELS: Record<EquipmentSlot, string> = {
   hair: '头发',
   hat: '帽子',
   glasses: '眼镜',
+  cape: '披风',
   top: '衣服',
   dress: '裙子',
   shoes: '鞋子',
   hairclip: '发夹',
   necklace: '项链',
-  weapon: '手持'
+  weapon: '手持',
+  background: '背景'
 }
+
+export const CAPE_PRICE_LEVELS = [200, 240, 280, 320, 380]
+export const BACKGROUND_PRICE_LEVELS = [200, 240, 280, 320, 360]
 
 const PRICE_LEVELS = [30, 45, 60, 80, 100, 120, 140, 160, 180, 200]
 export const PREMIUM_PRICE_LEVELS = [100, 150, 200, 250, 300, 340, 380, 420, 460, 500]
@@ -44,6 +49,24 @@ function luxuryPriced(items: CatalogSeed[]): EquipmentItem[] {
     price: LUXURY_PRICE_LEVELS[index],
     rarity: rarities[index],
     animated: true
+  }))
+}
+
+function capePriced(items: CatalogSeed[]): EquipmentItem[] {
+  return items.map((item, index) => ({
+    ...item,
+    price: CAPE_PRICE_LEVELS[index],
+    rarity: index >= 4 ? 'legendary' : index >= 2 ? 'epic' : 'rare',
+    animated: false
+  }))
+}
+
+function backgroundPriced(items: CatalogSeed[]): EquipmentItem[] {
+  return items.map((item, index) => ({
+    ...item,
+    price: BACKGROUND_PRICE_LEVELS[index],
+    rarity: index >= 4 ? 'legendary' : index >= 2 ? 'epic' : 'rare',
+    animated: false
   }))
 }
 
@@ -83,6 +106,13 @@ export const EQUIPMENT_CATALOG: EquipmentItem[] = [
     { id: 'glasses-navy', name: '蓝晶羽饰眉线镜', slot: 'glasses', color: '#285e94', accent: '#f5efcb' },
     { id: 'glasses-rainbow', name: '玫瑰宝石蝶框镜', slot: 'glasses', color: '#238ca4', accent: '#b53278' },
     { id: 'glasses-dragon', name: '皇家蓝晶羽冠蝶框镜', slot: 'glasses', color: '#353a9f', accent: '#d80a38' }
+  ]),
+  ...capePriced([
+    { id: 'cape-gradient-aurora', name: '极光星海渐变披风', slot: 'cape', color: '#5ea4ee', accent: '#7cf0e4' },
+    { id: 'cape-gradient-sakura', name: '樱紫梦幻渐变披风', slot: 'cape', color: '#c98be8', accent: '#ffc1dc' },
+    { id: 'cape-royal-navy', name: '鎏金深蓝宫廷披风', slot: 'cape', color: '#1b2d63', accent: '#f5cf64' },
+    { id: 'cape-royal-violet', name: '紫晶蕾丝宫廷披风', slot: 'cape', color: '#52287d', accent: '#f7d678' },
+    { id: 'cape-plush-crimson', name: '绯红雪绒毛领披风', slot: 'cape', color: '#dc2442', accent: '#fff9f5' }
   ]),
   ...priced([
     { id: 'top-sky', name: '云朵上衣', slot: 'top', color: '#7fc9ed', accent: '#ffffff' },
@@ -165,6 +195,13 @@ export const EQUIPMENT_CATALOG: EquipmentItem[] = [
     { id: 'weapon-lantern', name: '星光灯笼', slot: 'weapon', color: '#f4ca48' },
     { id: 'weapon-moonstaff', name: '月蚀权杖', slot: 'weapon', color: '#6577d8', accent: '#d8f5ff' },
     { id: 'weapon-phoenix', name: '凤凰神弓', slot: 'weapon', color: '#b92f45', accent: '#ffcf58' }
+  ]),
+  ...backgroundPriced([
+    { id: 'bg-garden', name: '玫瑰花园', slot: 'background', color: '#7cc96f', accent: '#ff9ec0' },
+    { id: 'bg-palace', name: '鎏金皇宫', slot: 'background', color: '#ecc058', accent: '#cf3662' },
+    { id: 'bg-amusement', name: '梦幻游乐场', slot: 'background', color: '#8cc9ff', accent: '#ffb0d8' },
+    { id: 'bg-school', name: '阳光校园', slot: 'background', color: '#64c2ff', accent: '#8bd85b' },
+    { id: 'bg-bedroom', name: '公主卧室', slot: 'background', color: '#ffb8d6', accent: '#fff0f6' }
   ])
 ]
 

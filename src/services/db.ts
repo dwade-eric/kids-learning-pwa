@@ -4,6 +4,10 @@ import type {
   AvatarAppearance,
   CandyTransaction,
   CandyWallet,
+  DollhouseGachaRecord,
+  DollhouseInventoryRow,
+  DollhousePlacement,
+  DollhouseState,
   EquipmentPurchase,
   MathAnswer,
   MathSession,
@@ -31,6 +35,10 @@ class KidsLearningDatabase extends Dexie {
   candyTransactions!: EntityTable<CandyTransaction, 'id'>
   equipmentPurchases!: EntityTable<EquipmentPurchase, 'itemId'>
   avatarAppearance!: EntityTable<AvatarAppearance, 'id'>
+  dollhouseState!: EntityTable<DollhouseState, 'id'>
+  dollhouseInventory!: EntityTable<DollhouseInventoryRow, 'itemId'>
+  dollhousePlacements!: EntityTable<DollhousePlacement, 'slotId'>
+  dollhouseGachaRecords!: EntityTable<DollhouseGachaRecord, 'id'>
 
   constructor() {
     super('kidsLearning')
@@ -69,6 +77,22 @@ class KidsLearningDatabase extends Dexie {
       candyTransactions: 'id, type, source, referenceId, createdAt',
       equipmentPurchases: 'itemId, slot, purchasedAt',
       avatarAppearance: 'id, updatedAt'
+    })
+    this.version(5).stores({
+      mathSessions: 'id, status, startedAt',
+      mathAnswers: 'id, sessionId, [sessionId+questionIndex]',
+      wordProgress: 'wordId, levelId, status',
+      appSettings: 'key, updatedAt',
+      stampRecords: 'id, source, taskId, status, awardDate, stampId, [awardDate+source]',
+      sudokuSessions: 'id, status, size, startedAt, completedAt',
+      candyWallet: 'id',
+      candyTransactions: 'id, type, source, referenceId, createdAt',
+      equipmentPurchases: 'itemId, slot, purchasedAt',
+      avatarAppearance: 'id, updatedAt',
+      dollhouseState: 'id',
+      dollhouseInventory: 'itemId, familyId, tier, updatedAt',
+      dollhousePlacements: 'slotId, sceneId, itemId, updatedAt',
+      dollhouseGachaRecords: 'id, awardDate, tier, itemId, createdAt'
     })
   }
 }
@@ -112,7 +136,11 @@ export async function clearAllLocalData() {
       db.candyWallet,
       db.candyTransactions,
       db.equipmentPurchases,
-      db.avatarAppearance
+      db.avatarAppearance,
+      db.dollhouseState,
+      db.dollhouseInventory,
+      db.dollhousePlacements,
+      db.dollhouseGachaRecords
     ],
     async () => {
       await Promise.all([
@@ -125,7 +153,11 @@ export async function clearAllLocalData() {
         db.candyWallet.clear(),
         db.candyTransactions.clear(),
         db.equipmentPurchases.clear(),
-        db.avatarAppearance.clear()
+        db.avatarAppearance.clear(),
+        db.dollhouseState.clear(),
+        db.dollhouseInventory.clear(),
+        db.dollhousePlacements.clear(),
+        db.dollhouseGachaRecords.clear()
       ])
     }
   )
@@ -146,6 +178,10 @@ export interface LearningDataBackup {
   candy: CandyTransaction[]
   purchases: EquipmentPurchase[]
   appearance: AvatarAppearance[]
+  dollhouseState: DollhouseState[]
+  dollhouseInventory: DollhouseInventoryRow[]
+  dollhousePlacements: DollhousePlacement[]
+  dollhouseGachaRecords: DollhouseGachaRecord[]
 }
 
 const BACKUP_ARRAY_FIELDS = [
@@ -158,7 +194,11 @@ const BACKUP_ARRAY_FIELDS = [
   'wallet',
   'candy',
   'purchases',
-  'appearance'
+  'appearance',
+  'dollhouseState',
+  'dollhouseInventory',
+  'dollhousePlacements',
+  'dollhouseGachaRecords'
 ] as const
 
 export interface ParsedLearningBackup {
@@ -197,7 +237,11 @@ export function parseLearningDataImport(raw: unknown): ParsedLearningBackup {
     wallet: (record.wallet as CandyWallet[] | undefined) ?? [],
     candy: (record.candy as CandyTransaction[] | undefined) ?? [],
     purchases: (record.purchases as EquipmentPurchase[] | undefined) ?? [],
-    appearance: (record.appearance as AvatarAppearance[] | undefined) ?? []
+    appearance: (record.appearance as AvatarAppearance[] | undefined) ?? [],
+    dollhouseState: (record.dollhouseState as DollhouseState[] | undefined) ?? [],
+    dollhouseInventory: (record.dollhouseInventory as DollhouseInventoryRow[] | undefined) ?? [],
+    dollhousePlacements: (record.dollhousePlacements as DollhousePlacement[] | undefined) ?? [],
+    dollhouseGachaRecords: (record.dollhouseGachaRecords as DollhouseGachaRecord[] | undefined) ?? []
   }
 
   const totalRecords = BACKUP_ARRAY_FIELDS.reduce((sum, field) => sum + data[field].length, 0)
@@ -220,7 +264,11 @@ export async function importLearningData(raw: unknown): Promise<ParsedLearningBa
       db.candyWallet,
       db.candyTransactions,
       db.equipmentPurchases,
-      db.avatarAppearance
+      db.avatarAppearance,
+      db.dollhouseState,
+      db.dollhouseInventory,
+      db.dollhousePlacements,
+      db.dollhouseGachaRecords
     ],
     async () => {
       await Promise.all([
@@ -233,7 +281,11 @@ export async function importLearningData(raw: unknown): Promise<ParsedLearningBa
         db.candyWallet.clear(),
         db.candyTransactions.clear(),
         db.equipmentPurchases.clear(),
-        db.avatarAppearance.clear()
+        db.avatarAppearance.clear(),
+        db.dollhouseState.clear(),
+        db.dollhouseInventory.clear(),
+        db.dollhousePlacements.clear(),
+        db.dollhouseGachaRecords.clear()
       ])
 
       const writes: Promise<unknown>[] = []
@@ -247,6 +299,10 @@ export async function importLearningData(raw: unknown): Promise<ParsedLearningBa
       if (data.candy.length) writes.push(db.candyTransactions.bulkPut(data.candy))
       if (data.purchases.length) writes.push(db.equipmentPurchases.bulkPut(data.purchases))
       if (data.appearance.length) writes.push(db.avatarAppearance.bulkPut(data.appearance))
+      if (data.dollhouseState.length) writes.push(db.dollhouseState.bulkPut(data.dollhouseState))
+      if (data.dollhouseInventory.length) writes.push(db.dollhouseInventory.bulkPut(data.dollhouseInventory))
+      if (data.dollhousePlacements.length) writes.push(db.dollhousePlacements.bulkPut(data.dollhousePlacements))
+      if (data.dollhouseGachaRecords.length) writes.push(db.dollhouseGachaRecords.bulkPut(data.dollhouseGachaRecords))
       await Promise.all(writes)
     }
   )
@@ -255,7 +311,22 @@ export async function importLearningData(raw: unknown): Promise<ParsedLearningBa
 }
 
 export async function exportLearningData() {
-  const [sessions, answers, words, settings, stamps, sudoku, wallet, candy, purchases, appearance] = await Promise.all([
+  const [
+    sessions,
+    answers,
+    words,
+    settings,
+    stamps,
+    sudoku,
+    wallet,
+    candy,
+    purchases,
+    appearance,
+    dollhouseState,
+    dollhouseInventory,
+    dollhousePlacements,
+    dollhouseGachaRecords
+  ] = await Promise.all([
     db.mathSessions.toArray(),
     db.mathAnswers.toArray(),
     db.wordProgress.toArray(),
@@ -265,12 +336,16 @@ export async function exportLearningData() {
     db.candyWallet.toArray(),
     db.candyTransactions.toArray(),
     db.equipmentPurchases.toArray(),
-    db.avatarAppearance.toArray()
+    db.avatarAppearance.toArray(),
+    db.dollhouseState.toArray(),
+    db.dollhouseInventory.toArray(),
+    db.dollhousePlacements.toArray(),
+    db.dollhouseGachaRecords.toArray()
   ])
   return {
     exportedAt: new Date().toISOString(),
     appVersion: '1.0.0',
-    databaseVersion: 4,
+    databaseVersion: 5,
     speechRecognitionSupported: typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
     sessions,
     answers,
@@ -281,6 +356,10 @@ export async function exportLearningData() {
     wallet,
     candy,
     purchases,
-    appearance
+    appearance,
+    dollhouseState,
+    dollhouseInventory,
+    dollhousePlacements,
+    dollhouseGachaRecords
   }
 }
