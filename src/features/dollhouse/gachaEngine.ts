@@ -1,5 +1,6 @@
 import type { DollhouseTier } from '../../types'
 import {
+  DIAMOND_CANDY_RATE,
   DOLLHOUSE_ITEMS,
   GACHA_CONFIG,
   MAX_STACK_COUNT,
@@ -129,13 +130,13 @@ export function rollGachaBatch(
     if (item.isSkin || !item.stackable) {
       if (currentOwned >= 1) {
         isDuplicateRefund = true
-        convertedCandy = Math.max(25, dollhouseResalePrice(item.price))
+        convertedCandy = dollhouseResalePrice(item.price) * DIAMOND_CANDY_RATE
       } else {
         workingOwned.set(item.id, 1)
       }
     } else if (currentOwned >= MAX_STACK_COUNT) {
       isDuplicateRefund = true
-      convertedCandy = Math.max(20, dollhouseResalePrice(item.price))
+      convertedCandy = dollhouseResalePrice(item.price) * DIAMOND_CANDY_RATE
     } else {
       workingOwned.set(item.id, currentOwned + 1)
     }

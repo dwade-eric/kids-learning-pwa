@@ -59,7 +59,17 @@ export function createInitialDollhouseState(now = Date.now()): DollhouseState {
 
 async function ensureStateInTransaction(): Promise<DollhouseState> {
   const existing = await db.dollhouseState.get('primary')
-  if (existing) return existing
+  if (existing) {
+    const missingInitial = INITIAL_UNLOCKED_SLOTS.filter((id) => !existing.unlockedSlotIds.includes(id))
+    if (missingInitial.length === 0) return existing
+    const migrated: DollhouseState = {
+      ...existing,
+      unlockedSlotIds: [...existing.unlockedSlotIds, ...missingInitial],
+      updatedAt: Date.now()
+    }
+    await db.dollhouseState.put(migrated)
+    return migrated
+  }
   const initial = createInitialDollhouseState()
   await db.dollhouseState.put(initial)
   return initial
@@ -169,7 +179,7 @@ export async function loadDollhouseState() {
   }
 }
 
-export async function buyDollhouseItem(itemId: string, requestId: string = crypto.randomUUID()) {
+export async function buyDollhouseItem(itemId: string, _requestId: string = crypto.randomUUID()) {
   const item = dollhouseItemById(itemId)
   if (!item) throw new Error('ITEM_NOT_FOUND')
   if (!item.released) throw new Error('ITEM_LOCKED_UNRELEASED')
@@ -179,14 +189,7 @@ export async function buyDollhouseItem(itemId: string, requestId: string = crypt
     'rw',
     [db.dollhouseState, db.dollhouseInventory, db.candyWallet, db.candyTransactions],
     async () => {
-      const txId = `dollhouse-shop:${requestId}`
-      const previousTx = await db.candyTransactions.get(txId)
       const state = await ensureStateInTransaction()
-      if (previousTx) {
-        const inventoryRow = await db.dollhouseInventory.get(itemId)
-        const wallet = await db.candyWallet.get('primary')
-        return { item, inventoryRow: inventoryRow!, state, balance: wallet?.balance ?? 0, leveledUp: false }
-      }
 
       // Enforce strict sequential unlock (variantIndex - 1 must have everOwned === true)
       const prevVariant = getPreviousVariant(item)
@@ -209,8 +212,17 @@ export async function buyDollhouseItem(itemId: string, requestId: string = crypt
         if (used >= state.storageCapacity) throw new Error('STORAGE_FULL')
       }
 
-      const tx = await spendCandyInTransaction(txId, itemId, item.price, 'dollhouse-shop')
+      const currentDiamonds = state.diamonds ?? 0
+      if (currentDiamonds < item.price) throw new Error('INSUFFICIENT_DIAMONDS')
+
       const now = Date.now()
+      const stateAfterSpend: DollhouseState = {
+        ...state,
+        diamonds: currentDiamonds - item.price,
+        updatedAt: now
+      }
+      await db.dollhouseState.put(stateAfterSpend)
+
       const inventoryRow: DollhouseInventoryRow = existing
         ? {
             ...existing,
@@ -231,13 +243,14 @@ export async function buyDollhouseItem(itemId: string, requestId: string = crypt
           }
       await db.dollhouseInventory.put(inventoryRow)
 
-      const prog = await recalculateProgressionInTransaction(state)
+      const prog = await recalculateProgressionInTransaction(stateAfterSpend)
       const wallet = await db.candyWallet.get('primary')
       return {
         item,
         inventoryRow,
         state: prog.state,
-        balance: wallet?.balance ?? tx.balanceAfter,
+        diamonds: prog.state.diamonds ?? 0,
+        balance: wallet?.balance ?? 0,
         leveledUp: prog.leveledUp,
         newlyCompletedFamilies: prog.newlyCompletedFamilies
       }
@@ -245,15 +258,14 @@ export async function buyDollhouseItem(itemId: string, requestId: string = crypt
   )
 }
 
-export async function sellDollhouseItem(itemId: string, requestId: string = crypto.randomUUID()) {
+export async function sellDollhouseItem(itemId: string, _requestId: string = crypto.randomUUID()) {
   const item = dollhouseItemById(itemId)
   if (!item) throw new Error('ITEM_NOT_FOUND')
 
   return db.transaction(
     'rw',
-    [db.dollhouseState, db.dollhouseInventory, db.dollhousePlacements, db.candyWallet, db.candyTransactions],
+    [db.dollhouseState, db.dollhouseInventory, db.dollhousePlacements, db.candyWallet],
     async () => {
-      const txId = `dollhouse-sale:${requestId}`
       const existing = await db.dollhouseInventory.get(itemId)
       if (!existing || existing.ownedCount <= 0) throw new Error('ITEM_NOT_OWNED')
 
@@ -271,22 +283,32 @@ export async function sellDollhouseItem(itemId: string, requestId: string = cryp
       }
 
       const refund = dollhouseResalePrice(item.price)
-      const tx = await grantCandyInTransaction(txId, 'dollhouse-sale', itemId, refund)
+      const now = Date.now()
+      const state = await ensureStateInTransaction()
+      const nextDiamonds = (state.diamonds ?? 0) + refund
+      const updatedState: DollhouseState = {
+        ...state,
+        diamonds: nextDiamonds,
+        updatedAt: now
+      }
+      await db.dollhouseState.put(updatedState)
+
       const updatedRow: DollhouseInventoryRow = {
         ...existing,
         ownedCount: Math.max(0, existing.ownedCount - 1),
         placedCount,
         everOwned: true, // Preserve unlock history so sequential unlock chain never breaks
-        updatedAt: Date.now()
+        updatedAt: now
       }
       await db.dollhouseInventory.put(updatedRow)
 
-      const state = await ensureStateInTransaction()
+      const wallet = await db.candyWallet.get('primary')
       return {
         refund,
         inventoryRow: updatedRow,
-        state,
-        balance: tx.balanceAfter
+        state: updatedState,
+        diamonds: nextDiamonds,
+        balance: wallet?.balance ?? 0
       }
     }
   )

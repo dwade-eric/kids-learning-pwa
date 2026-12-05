@@ -1,4 +1,4 @@
-export type DollhouseSceneId = 'exterior' | 'indoor-1f' | 'indoor-2f' | 'garden'
+export type DollhouseSceneId = 'exterior' | 'indoor-1f' | 'indoor-2f' | 'bathroom' | 'balcony' | 'garden'
 
 export type MountType =
   | 'L'
@@ -65,15 +65,29 @@ export const DOLLHOUSE_SCENES: SceneMeta[] = [
     id: 'indoor-1f',
     title: '屋内一层',
     shortLabel: '一层',
-    subtitle: '点击右侧木楼梯上二层、点左侧大门出室外、点花园侧门去花园',
+    subtitle: '点击右侧木楼梯上二层、点左侧大门出室外、点侧门去洗手间或花园',
     emptyHint: '一层还是空荡荡的极简客厅，之后可以摆放沙发、吊灯、地毯和餐厨家具'
   },
   {
     id: 'indoor-2f',
     title: '屋内二层',
     shortLabel: '二层',
-    subtitle: '点击右侧楼梯口回一层、点左侧阳台门看室外全景',
+    subtitle: '点击右侧楼梯口回一层、点左侧玻璃门去阳光阳台',
     emptyHint: '二层还是安静的极简阁楼，之后可以布置床铺、书桌、衣柜和游乐角'
+  },
+  {
+    id: 'bathroom',
+    title: '温馨洗手间',
+    shortLabel: '洗手间',
+    subtitle: '点击左侧木门回一层客厅，或使用顶部标签切换其他房间',
+    emptyHint: '明亮洁净的奶油瓷砖洗手间，可以摆放浴缸、洗漱台、绿植和香薰摆件'
+  },
+  {
+    id: 'balcony',
+    title: '阳光阳台',
+    shortLabel: '阳台',
+    subtitle: '点击右侧玻璃门回二层房间，或点击栏杆俯瞰室外全景',
+    emptyHint: '微风拂面的二层阳光阳台，可以摆放花盆、藤椅、小茶几和串灯'
   },
   {
     id: 'garden',
@@ -143,6 +157,30 @@ export const SCENE_SLOTS: SceneSlot[] = [
   { id: 'f2-top-2', sceneId: 'indoor-2f', mountType: 'top', label: '桌面小物', x: 235, y: 405, w: 68, h: 42, initialUnlocked: false },
   { id: 'f2-win-1', sceneId: 'indoor-2f', mountType: 'win', label: '窗边装饰', x: 500, y: 275, w: 118, h: 54, initialUnlocked: false },
   { id: 'f2-plant-1', sceneId: 'indoor-2f', mountType: 'plant', label: '室内绿植', x: 185, y: 445, w: 66, h: 64, initialUnlocked: false },
+
+  // --- Bathroom (4 initial + 6 expandable) ---
+  { id: 'bath-skin-wall', sceneId: 'bathroom', mountType: 'skinW', label: '瓷砖墙面', x: 250, y: 195, w: 84, h: 36, initialUnlocked: true },
+  { id: 'bath-skin-floor', sceneId: 'bathroom', mountType: 'skinF', label: '防滑地砖', x: 220, y: 565, w: 84, h: 36, initialUnlocked: true },
+  { id: 'bath-ceil-1', sceneId: 'bathroom', mountType: 'ceil', label: '浴室吸顶灯', x: 520, y: 120, w: 96, h: 52, initialUnlocked: true },
+  { id: 'bath-large-1', sceneId: 'bathroom', mountType: 'L', label: '大件卫浴', x: 665, y: 445, w: 156, h: 90, initialUnlocked: true },
+  { id: 'bath-mid-1', sceneId: 'bathroom', mountType: 'M', label: '洗漱中件', x: 375, y: 440, w: 120, h: 72, initialUnlocked: false },
+  { id: 'bath-small-1', sceneId: 'bathroom', mountType: 'S', label: '浴室小件', x: 245, y: 485, w: 78, h: 60, initialUnlocked: false },
+  { id: 'bath-rug-1', sceneId: 'bathroom', mountType: 'rug', label: '防滑地垫', x: 520, y: 565, w: 160, h: 48, initialUnlocked: false },
+  { id: 'bath-wall-1', sceneId: 'bathroom', mountType: 'wall', label: '墙面挂饰', x: 375, y: 255, w: 88, h: 64, initialUnlocked: false },
+  { id: 'bath-top-1', sceneId: 'bathroom', mountType: 'top', label: '台面小物', x: 375, y: 385, w: 68, h: 42, initialUnlocked: false },
+  { id: 'bath-plant-1', sceneId: 'bathroom', mountType: 'plant', label: '浴室绿植', x: 835, y: 475, w: 68, h: 64, initialUnlocked: false },
+
+  // --- Balcony (4 initial + 6 expandable) ---
+  { id: 'bal-large-1', sceneId: 'balcony', mountType: 'L', label: '阳台休闲大件', x: 345, y: 470, w: 152, h: 88, initialUnlocked: true },
+  { id: 'bal-mid-1', sceneId: 'balcony', mountType: 'M', label: '阳台茶几椅', x: 565, y: 485, w: 118, h: 70, initialUnlocked: true },
+  { id: 'bal-plant-1', sceneId: 'balcony', mountType: 'plant', label: '阳台盆栽', x: 175, y: 455, w: 72, h: 68, initialUnlocked: true },
+  { id: 'bal-rug-1', sceneId: 'balcony', mountType: 'rug', label: '阳台地垫', x: 465, y: 565, w: 170, h: 48, initialUnlocked: true },
+  { id: 'bal-small-1', sceneId: 'balcony', mountType: 'S', label: '阳台小件', x: 245, y: 535, w: 78, h: 58, initialUnlocked: false },
+  { id: 'bal-small-2', sceneId: 'balcony', mountType: 'S', label: '阳台小件', x: 700, y: 530, w: 78, h: 58, initialUnlocked: false },
+  { id: 'bal-plant-2', sceneId: 'balcony', mountType: 'plant', label: '阳台盆栽', x: 695, y: 420, w: 72, h: 68, initialUnlocked: false },
+  { id: 'bal-ceil-1', sceneId: 'balcony', mountType: 'ceil', label: '阳台吊灯', x: 465, y: 140, w: 96, h: 54, initialUnlocked: false },
+  { id: 'bal-wall-1', sceneId: 'balcony', mountType: 'wall', label: '墙面挂饰', x: 855, y: 270, w: 84, h: 62, initialUnlocked: false },
+  { id: 'bal-top-1', sceneId: 'balcony', mountType: 'top', label: '桌面小物', x: 565, y: 425, w: 68, h: 42, initialUnlocked: false },
 
   // --- Garden (4 initial + 22 expandable) ---
   { id: 'gdn-bed-1', sceneId: 'garden', mountType: 'bed', label: '花坛地块', x: 245, y: 455, w: 114, h: 64, initialUnlocked: true },

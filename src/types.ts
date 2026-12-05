@@ -219,7 +219,7 @@ export interface DollhouseInventoryRow {
 
 export interface DollhousePlacement {
   slotId: string
-  sceneId: 'exterior' | 'indoor-1f' | 'indoor-2f' | 'garden'
+  sceneId: 'exterior' | 'indoor-1f' | 'indoor-2f' | 'bathroom' | 'balcony' | 'garden'
   itemId: string
   /** Optional free-placement center X in 1000x667 viewBox */
   x?: number

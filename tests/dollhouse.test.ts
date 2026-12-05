@@ -6,11 +6,13 @@ import {
   DOLLHOUSE_ITEMS,
   GACHA_CONFIG,
   INITIAL_STORAGE_CAPACITY,
-  dollhouseItemById
+  dollhouseItemById,
+  dollhouseResalePrice
 } from '../src/features/dollhouse/catalog'
 import { SCENE_SLOTS } from '../src/features/dollhouse/scenes'
 import {
   buyDollhouseItem,
+  exchangeCandyForDiamonds,
   expandStorageBox,
   loadDollhouseState,
   placeDollhouseItem,
@@ -57,10 +59,25 @@ describe('dollhouse catalog & core gameplay service', () => {
         expect(item.variantIndex).toBe(idx + 1)
         expect(item.tier).toBeGreaterThan(prevTier)
         expect(item.price).toBeGreaterThan(prevPrice)
+        if (idx === 0 && item.tier === 1) {
+          expect(item.price).toBeGreaterThanOrEqual(2)
+          expect(item.price).toBeLessThanOrEqual(4)
+        } else if (idx > 0) {
+          const delta = item.price - prevPrice
+          expect(delta).toBeGreaterThanOrEqual(1)
+          expect(delta).toBeLessThanOrEqual(3)
+        }
         prevTier = item.tier
         prevPrice = item.price
       })
     }
+
+    // Resale price is 1/3 with minimum of 1 diamond
+    expect(dollhouseResalePrice(2)).toBe(1)
+    expect(dollhouseResalePrice(3)).toBe(1)
+    expect(dollhouseResalePrice(4)).toBe(1)
+    expect(dollhouseResalePrice(6)).toBe(2)
+    expect(dollhouseResalePrice(14)).toBe(4)
 
     const weightSum = GACHA_CONFIG.tierWeights.reduce((sum, w) => sum + w.weight, 0)
     expect(weightSum).toBeCloseTo(1, 6)
@@ -75,27 +92,36 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(data.inventory).toHaveLength(0)
   })
 
-  it('enforces strict sequential unlock and preserves unlock history after selling', async () => {
-    await db.candyWallet.put({ id: 'primary', balance: 500, updatedAt: Date.now() })
+  it('enforces diamond purchase, 1/3 resale refund (min 1), strict sequential unlock, and preserves unlock history after selling', async () => {
+    await db.candyWallet.put({ id: 'primary', balance: 1_000, updatedAt: Date.now() })
+
+    // 0 diamonds -> cannot buy even with 1000 candies
+    await expect(buyDollhouseItem('bed-v1')).rejects.toThrow('INSUFFICIENT_DIAMONDS')
+
+    // Exchange 15 diamonds (750 candies)
+    await exchangeCandyForDiamonds(15, 'ex-bed')
 
     // Cannot buy T2 bed before T1 bed
     await expect(buyDollhouseItem('bed-v2')).rejects.toThrow('PREREQUISITE_NOT_OWNED')
 
-    // Buy T1 bed (30 candy), then sell it (refund 15 candy)
-    await buyDollhouseItem('bed-v1', 'req-bed-1')
+    // Buy T1 bed (4 diamonds -> 11), then sell it (1/3 of 4 = 1 diamond -> 12)
+    const boughtT1 = await buyDollhouseItem('bed-v1', 'req-bed-1')
+    expect(boughtT1.diamonds).toBe(11)
     const sold = await sellDollhouseItem('bed-v1', 'sell-bed-1')
-    expect(sold.refund).toBe(15)
+    expect(sold.refund).toBe(1)
+    expect(sold.diamonds).toBe(12)
     expect(sold.inventoryRow.ownedCount).toBe(0)
     expect(sold.inventoryRow.everOwned).toBe(true)
 
-    // T2 bed remains unlocked because bed-v1 was everOwned
+    // T2 bed (6 diamonds) remains unlocked because bed-v1 was everOwned
     const boughtT2 = await buyDollhouseItem('bed-v2', 'req-bed-2')
     expect(boughtT2.inventoryRow.ownedCount).toBe(1)
-    expect(boughtT2.balance).toBe(500 - 30 + 15 - 70)
+    expect(boughtT2.diamonds).toBe(12 - 6)
   })
 
   it('validates mountType on placement, swaps old items back to storage, and unlocks slots', async () => {
-    await db.candyWallet.put({ id: 'primary', balance: 1_000, updatedAt: Date.now() })
+    await db.candyWallet.put({ id: 'primary', balance: 2_000, updatedAt: Date.now() })
+    await exchangeCandyForDiamonds(20, 'ex-place')
     await buyDollhouseItem('bed-v1')
     await buyDollhouseItem('bed-v2')
     await buyDollhouseItem('ceiling-light-v1')
@@ -131,7 +157,8 @@ describe('dollhouse catalog & core gameplay service', () => {
   })
 
   it('blocks buying unreleased families and isolates free placements with persisted x, y, scale per floor', async () => {
-    await db.candyWallet.put({ id: 'primary', balance: 500, updatedAt: Date.now() })
+    await db.candyWallet.put({ id: 'primary', balance: 1_000, updatedAt: Date.now() })
+    await exchangeCandyForDiamonds(10, 'ex-free')
     await expect(buyDollhouseItem('coffee-table-v1')).rejects.toThrow('ITEM_LOCKED_UNRELEASED')
 
     await buyDollhouseItem('sofa-v1')
@@ -149,5 +176,17 @@ describe('dollhouse catalog & core gameplay service', () => {
     const allPlacements = (await loadDollhouseState()).placements
     expect(allPlacements.filter((p) => p.sceneId === 'indoor-1f')).toHaveLength(1)
     expect(allPlacements.filter((p) => p.sceneId === 'indoor-2f')).toHaveLength(0)
+
+    await buyDollhouseItem('bed-v1')
+    const bathPlaced = await placeFreeDollhouseItem('bathroom', 'bed-v1', 420, 490, 1.1)
+    expect(bathPlaced.placement.sceneId).toBe('bathroom')
+
+    await buyDollhouseItem('ceiling-light-v1')
+    const balPlaced = await placeFreeDollhouseItem('balcony', 'ceiling-light-v1', 500, 150, 1.0)
+    expect(balPlaced.placement.sceneId).toBe('balcony')
+
+    const updatedPlacements = (await loadDollhouseState()).placements
+    expect(updatedPlacements.filter((p) => p.sceneId === 'bathroom')).toHaveLength(1)
+    expect(updatedPlacements.filter((p) => p.sceneId === 'balcony')).toHaveLength(1)
   })
 })

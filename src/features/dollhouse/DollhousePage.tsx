@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Award,
+  Bath,
   Box,
   Candy,
   DoorOpen,
@@ -95,6 +96,8 @@ function SceneIcon({ id }: { id: DollhouseSceneId }) {
   if (id === 'exterior') return <Home size={17} />
   if (id === 'indoor-1f') return <DoorOpen size={17} />
   if (id === 'indoor-2f') return <Layers size={17} />
+  if (id === 'bathroom') return <Bath size={17} />
+  if (id === 'balcony') return <Sun size={17} />
   return <Trees size={17} />
 }
 
@@ -118,7 +121,7 @@ export default function DollhousePage() {
   const [previewItem, setPreviewItem] = useState<DollhouseItem>()
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>()
   const [exchangeOpen, setExchangeOpen] = useState(false)
-  const [exchangeAmount, setExchangeAmount] = useState('5')
+  const [exchangeAmount, setExchangeAmount] = useState('2')
   const [gachaResults, setGachaResults] = useState<GachaRollOutcome[]>()
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
@@ -211,12 +214,12 @@ export default function DollhousePage() {
       const code = error instanceof Error ? error.message : ''
       if (code === 'INSUFFICIENT_CANDY') notify('糖果还不够，去完成学习挑战吧！')
       else if (code === 'INSUFFICIENT_DIAMONDS') {
-        notify('钻石不够啦，先用糖果兑换钻石吧（1 钻石 = 20 糖果）')
+        notify(`钻石不够啦，先用糖果兑换钻石吧（1 钻石 = ${DIAMOND_CANDY_RATE} 糖果）`)
         setExchangeOpen(true)
       }
       else if (code === 'PREREQUISITE_NOT_OWNED') notify('需要先买低一级款式，才能解锁这一款哦')
       else if (code === 'STORAGE_FULL') notify('储物箱满啦！请先摆出家具、回收旧款或扩充储物格')
-      else if (code === 'DAILY_GACHA_LIMIT_REACHED') notify('今天的糖果扭蛋次数用完啦，明天再来（免费券仍可用）')
+      else if (code === 'DAILY_GACHA_LIMIT_REACHED') notify('今天的钻石扭蛋次数用完啦，明天再来（免费券仍可用）')
       else if (code === 'STACK_LIMIT_REACHED') notify('这款已经收集满 6 件啦')
       else if (code === 'ALREADY_OWNED') notify('已经拥有这款物品啦')
       else if (code === 'NO_UNPLACED_COPY') notify('这款都摆在场景里啦，没有闲置库存')
@@ -241,7 +244,7 @@ export default function DollhousePage() {
     } else if (action.kind === 'sell') {
       void runAction(async () => {
         const res = await sellDollhouseItem(action.item.id)
-        notify(`已回收「${action.item.name}」，返还 ${res.refund} 颗糖果`)
+        notify(`已回收「${action.item.name}」，返还 ${res.refund} 颗钻石`)
       })
     } else if (action.kind === 'unlock-slot') {
       void runAction(async () => {
@@ -417,7 +420,7 @@ export default function DollhousePage() {
           <button
             className="dollhouse-diamond-pill"
             onClick={() => setExchangeOpen(true)}
-            title="点击用糖果兑换钻石（1 钻石 = 20 糖果）"
+            title={`点击用糖果兑换钻石（1 钻石 = ${DIAMOND_CANDY_RATE} 糖果）`}
             aria-label={`当前钻石 ${state.diamonds ?? 0}，点击兑换`}
           >
             <Gem size={17} fill="currentColor" />
@@ -643,10 +646,10 @@ export default function DollhousePage() {
                           <button
                             className="button compact secondary"
                             disabled={busy}
-                            title={`回收返还 ${dollhouseResalePrice(item.price)} 糖果`}
+                            title={`回收返还 ${dollhouseResalePrice(item.price)} 钻石`}
                             onClick={() => setConfirmAction({ kind: 'sell', item })}
                           >
-                            <Trash2 size={14} /> {dollhouseResalePrice(item.price)}
+                            <Trash2 size={14} /> {dollhouseResalePrice(item.price)} 钻
                           </button>
                         </div>
                       </article>
@@ -753,7 +756,7 @@ export default function DollhousePage() {
                                   disabled={busy}
                                   onClick={() => setConfirmAction({ kind: 'buy', item })}
                                 >
-                                  <Gem size={12} fill="currentColor" /> {item.price}
+                                  <Gem size={12} fill="currentColor" /> {item.price} 钻
                                   {status.isNextUpgrade ? ' 升级' : ' 再买'}
                                 </button>
                               ) : (
@@ -832,13 +835,13 @@ export default function DollhousePage() {
                   <strong>{state.gachaPityT5} / {GACHA_CONFIG.pityT5}</strong>
                 </div>
                 <div className="gacha-pity-row">
-                  <span>今日糖果抽奖次数</span>
+                  <span>今日钻石抽奖次数</span>
                   <strong>{dailyGachaLimit > 0 ? `${todayPaidGachaCount} / ${dailyGachaLimit}` : `${todayPaidGachaCount}（不限）`}</strong>
                 </div>
               </div>
 
               <div className="gacha-odds-note">
-                <strong>概率公示：</strong>1★ 52% · 2★ 30% · 3★ 13% · 4★ 4% · 5★ 1%（未拥有款式权重 ×2；重复外观或满堆叠自动按 50% 返还糖果）
+                <strong>概率公示：</strong>1★ 52% · 2★ 30% · 3★ 13% · 4★ 4% · 5★ 1%（未拥有款式权重 ×2；重复外观或满堆叠自动按 1/3 价格折算糖果返还）
               </div>
             </div>
           )}
@@ -918,14 +921,14 @@ export default function DollhousePage() {
               <>
                 <ShoppingBag size={34} />
                 <h2>确认购买「{confirmAction.item.name}」？</h2>
-                <p>将花费 {confirmAction.item.price} 颗糖果（+{confirmAction.item.cozyValue} 温馨值）。</p>
+                <p>将花费 {confirmAction.item.price} 颗钻石（+{confirmAction.item.cozyValue} 温馨值）。</p>
               </>
             )}
             {confirmAction.kind === 'sell' && (
               <>
                 <Tags size={34} />
                 <h2>确认回收「{confirmAction.item.name}」？</h2>
-                <p>回收将返还 {dollhouseResalePrice(confirmAction.item.price)} 颗糖果，已解锁的高级款式购买资格不会受影响。</p>
+                <p>回收将返还 {dollhouseResalePrice(confirmAction.item.price)} 颗钻石（按 1/3 售价折算，不足 1 钻按 1 钻计），已解锁的高级款式购买资格不会受影响。</p>
               </>
             )}
             {confirmAction.kind === 'unlock-slot' && (
@@ -983,7 +986,7 @@ export default function DollhousePage() {
               汇率：<strong>1 钻石 = {DIAMOND_CANDY_RATE} 糖果</strong>（当前余额：{balance} 糖果 · {state.diamonds ?? 0} 钻石）
             </p>
             <div className="exchange-presets">
-              {[1, 5, 10, 25].map((preset) => (
+              {[1, 2, 5, 10].map((preset) => (
                 <button
                   key={preset}
                   className={exchangeAmount === String(preset) ? 'active' : ''}

@@ -154,10 +154,10 @@ export const TIER_META: Record<DollhouseTier, { label: string; stars: string; co
 }
 
 const PRICE_TABLE: Record<SizeClass, readonly [number, number, number, number, number]> = {
-  S: [15, 45, 100, 200, 420],
-  M: [20, 55, 120, 240, 480],
-  L: [30, 70, 150, 300, 550],
-  K: [30, 70, 150, 300, 500]
+  S: [2, 3, 5, 7, 9],
+  M: [3, 4, 6, 8, 10],
+  L: [4, 6, 8, 11, 14],
+  K: [3, 5, 7, 9, 12]
 }
 
 export const INITIAL_STORAGE_CAPACITY = 16
@@ -194,11 +194,11 @@ export const DOLLHOUSE_LEVELS: DollhouseLevelConfig[] = [
   { level: 12, title: '传说玩具宫殿', requiredCozy: 7000, freeGachaTickets: 5, slotUnlockTickets: 1, candyGift: 0, storageBonus: 0, masterBadge: true }
 ]
 
-export const DIAMOND_CANDY_RATE = 20
+export const DIAMOND_CANDY_RATE = 50
 
 export const GACHA_CONFIG = {
-  singleDiamondCost: 5,
-  fiveDiamondCost: 22,
+  singleDiamondCost: 2,
+  fiveDiamondCost: 9,
   defaultDailyPaidLimit: 10,
   tierWeights: [
     { tier: 1 as DollhouseTier, weight: 0.52 },
@@ -463,7 +463,7 @@ export function dollhouseSlotById(slotId: string) {
 }
 
 export function dollhouseResalePrice(price: number): number {
-  return Math.round(price / 2)
+  return Math.max(1, Math.floor(price / 3))
 }
 
 export function getPreviousVariant(item: DollhouseItem): DollhouseItem | undefined {
