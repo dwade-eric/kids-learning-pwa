@@ -73,8 +73,8 @@ import {
   drawDollhouseGacha,
   exchangeCandyForDiamonds,
   expandStorageBox,
+  getFacilityInteraction,
   getVariantStatus,
-  isPlayablePlayground,
   loadDollhouseState,
   placeFreeDollhouseItem,
   playPlaygroundFacility,
@@ -223,6 +223,7 @@ export default function DollhousePage() {
     } catch (error) {
       const code = error instanceof Error ? error.message : ''
       if (code === 'INSUFFICIENT_CANDY') notify('糖果还不够，去完成学习挑战吧！')
+      else if (code === 'INSUFFICIENT_DIAMONDS_AND_CANDY') notify('钻石和糖果都不够啦，去完成学习挑战赚取糖果吧！')
       else if (code === 'INSUFFICIENT_DIAMONDS') {
         notify(`钻石不够啦，先用糖果兑换钻石吧（1 钻石 = ${DIAMOND_CANDY_RATE} 糖果）`)
         setExchangeOpen(true)
@@ -245,11 +246,25 @@ export default function DollhousePage() {
     setConfirmAction(undefined)
 
     if (action.kind === 'buy') {
+      const defaultX = selectedSlot?.x ?? 500
+      const defaultY = selectedSlot?.y ?? (action.item.mountType === 'ceil' ? 165 : sceneId === 'garden' ? 490 : 480)
       void runAction(async () => {
-        const res = await buyDollhouseItem(action.item.id)
+        const res = await buyDollhouseItem(action.item.id, undefined, {
+          sceneId,
+          x: defaultX,
+          y: defaultY,
+          scale: 1
+        })
+        if (res.placement) {
+          setSelectedPlacementId(res.placement.slotId)
+        }
+        setDrawerTab(null)
+        const costNote = res.candySpent > 0
+          ? (res.diamondsSpent > 0 ? `（扣 ${res.diamondsSpent} 钻 + ${res.candySpent} 糖果）` : `（扣 ${res.candySpent} 糖果）`)
+          : ''
         notify(res.leveledUp
-          ? `购买成功！玩具屋升级到 Lv.${res.state.level} 啦！`
-          : `购买成功！「${action.item.name}」已放入储物箱`)
+          ? `购买成功${costNote}！玩具屋升级到 Lv.${res.state.level}，已放入「${meta.title}」`
+          : `购买成功${costNote}！「${action.item.name}」已直接放入「${meta.title}」，按住可拖动`)
       })
     } else if (action.kind === 'sell') {
       void runAction(async () => {
@@ -467,15 +482,26 @@ export default function DollhousePage() {
       {selectedPlacement && selectedPlacedItem && !drawerTab && (
         <div className="dollhouse-transform-bar" role="region" aria-label="调整选中物品大小和位置">
           <strong>{selectedPlacedItem.name}</strong>
-          {isPlayablePlayground(selectedPlacedItem) && (
-            <button
-              className="transform-btn play-btn"
-              disabled={busy}
-              onClick={() => setConfirmAction({ kind: 'play-playground', item: selectedPlacedItem })}
-            >
-              <Play size={15} fill="currentColor" /> 玩耍 ({PLAYGROUND_PLAY_COST}糖果)
-            </button>
-          )}
+          {(() => {
+            const interaction = getFacilityInteraction(selectedPlacedItem)
+            if (!interaction) return null
+            return (
+              <button
+                className="transform-btn play-btn"
+                disabled={busy}
+                onClick={() => setConfirmAction({ kind: 'play-playground', item: selectedPlacedItem })}
+              >
+                {interaction.kind === 'sleep' ? (
+                  <Moon size={15} fill="currentColor" />
+                ) : interaction.kind === 'bath' ? (
+                  <Bath size={15} />
+                ) : (
+                  <Play size={15} fill="currentColor" />
+                )}
+                {' '}{interaction.actionLabel} ({interaction.cost}糖果)
+              </button>
+            )
+          })()}
           <button
             className="transform-btn"
             aria-label="缩小"
@@ -669,15 +695,26 @@ export default function DollhousePage() {
                           <small>{MOUNT_LABELS[item.mountType]} · 拥有 {row.ownedCount}{item.isSkin ? ' (外观)' : ` / 闲置 ${freeCount}`}</small>
                         </div>
                         <div className="dollhouse-card-btns">
-                          {isPlayablePlayground(item) && (
-                            <button
-                              className="button compact play-btn"
-                              disabled={busy}
-                              onClick={() => setConfirmAction({ kind: 'play-playground', item })}
-                            >
-                              <Play size={13} fill="currentColor" /> 玩耍
-                            </button>
-                          )}
+                          {(() => {
+                            const interaction = getFacilityInteraction(item)
+                            if (!interaction) return null
+                            return (
+                              <button
+                                className="button compact play-btn"
+                                disabled={busy}
+                                onClick={() => setConfirmAction({ kind: 'play-playground', item })}
+                              >
+                                {interaction.kind === 'sleep' ? (
+                                  <Moon size={13} fill="currentColor" />
+                                ) : interaction.kind === 'bath' ? (
+                                  <Bath size={13} />
+                                ) : (
+                                  <Play size={13} fill="currentColor" />
+                                )}
+                                {' '}{interaction.actionLabel}
+                              </button>
+                            )
+                          })()}
                           <button
                             className="button compact primary"
                             disabled={busy || (!item.isSkin && freeCount <= 0)}
@@ -805,17 +842,26 @@ export default function DollhousePage() {
                                   {status.isNextUpgrade ? ' 升级' : ' 再买'}
                                 </button>
                               ) : (
-                                isPlayablePlayground(item) ? (
-                                  <button
-                                    className="variant-action-btn play"
-                                    disabled={busy}
-                                    onClick={() => setConfirmAction({ kind: 'play-playground', item })}
-                                  >
-                                    <Play size={12} fill="currentColor" /> 玩耍 {PLAYGROUND_PLAY_COST}糖
-                                  </button>
-                                ) : (
-                                  <span className="variant-owned-tag">✓ 已拥有</span>
-                                )
+                                (() => {
+                                  const interaction = getFacilityInteraction(item)
+                                  if (!interaction) return <span className="variant-owned-tag">✓ 已拥有</span>
+                                  return (
+                                    <button
+                                      className="variant-action-btn play"
+                                      disabled={busy}
+                                      onClick={() => setConfirmAction({ kind: 'play-playground', item })}
+                                    >
+                                      {interaction.kind === 'sleep' ? (
+                                        <Moon size={12} fill="currentColor" />
+                                      ) : interaction.kind === 'bath' ? (
+                                        <Bath size={12} />
+                                      ) : (
+                                        <Play size={12} fill="currentColor" />
+                                      )}
+                                      {' '}{interaction.actionLabel} {interaction.cost}糖
+                                    </button>
+                                  )
+                                })()
                               )}
                             </div>
                           )
@@ -900,13 +946,24 @@ export default function DollhousePage() {
       {confirmAction && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal">
-            {confirmAction.kind === 'buy' && (
-              <>
-                <ShoppingBag size={34} />
-                <h2>确认购买「{confirmAction.item.name}」？</h2>
-                <p>将花费 {confirmAction.item.price} 颗钻石（+{confirmAction.item.cozyValue} 温馨值）。</p>
-              </>
-            )}
+            {confirmAction.kind === 'buy' && (() => {
+              const curDiamonds = state.diamonds ?? 0
+              const missingDiamonds = Math.max(0, confirmAction.item.price - curDiamonds)
+              const candyNeeded = missingDiamonds * DIAMOND_CANDY_RATE
+              return (
+                <>
+                  <ShoppingBag size={34} />
+                  <h2>确认购买「{confirmAction.item.name}」？</h2>
+                  <p>
+                    {missingDiamonds === 0
+                      ? `将花费 ${confirmAction.item.price} 颗钻石（+${confirmAction.item.cozyValue} 温馨值），购买后直接放置在「${meta.title}」。`
+                      : curDiamonds > 0
+                        ? `钻石不足，将花费 ${curDiamonds} 颗钻石并自动扣除 ${candyNeeded} 颗糖果（+${confirmAction.item.cozyValue} 温馨值），购买后直接放置在「${meta.title}」。`
+                        : `钻石不足，将直接扣除 ${candyNeeded} 颗糖果购买（+${confirmAction.item.cozyValue} 温馨值），购买后直接放置在「${meta.title}」。`}
+                  </p>
+                </>
+              )
+            })()}
             {confirmAction.kind === 'sell' && (
               <>
                 <Tags size={34} />
@@ -932,15 +989,24 @@ export default function DollhousePage() {
                 <p>花费 {confirmAction.cost} 颗糖果，将储物箱扩充至 {confirmAction.nextCapacity} 格。</p>
               </>
             )}
-            {confirmAction.kind === 'play-playground' && (
-              <>
-                <Play size={34} />
-                <h2>去「{confirmAction.item.name}」玩耍？</h2>
-                <p>
-                  将花费 <strong>{PLAYGROUND_PLAY_COST}</strong> 颗糖果，由你当前变装商城的公主形象畅玩 <strong>{PLAYGROUND_PLAY_DURATION_SECONDS}</strong> 秒专属动画！
-                </p>
-              </>
-            )}
+            {confirmAction.kind === 'play-playground' && (() => {
+              const interaction = getFacilityInteraction(confirmAction.item)
+              return (
+                <>
+                  {interaction?.kind === 'sleep' ? (
+                    <Moon size={34} />
+                  ) : interaction?.kind === 'bath' ? (
+                    <Bath size={34} />
+                  ) : (
+                    <Play size={34} />
+                  )}
+                  <h2>{interaction ? interaction.confirmTitle(confirmAction.item.name) : `去「${confirmAction.item.name}」玩耍？`}</h2>
+                  <p>
+                    将花费 <strong>{PLAYGROUND_PLAY_COST}</strong> 颗糖果，{interaction?.confirmDesc ?? `由你当前变装商城的公主形象畅玩 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒专属动画！`}
+                  </p>
+                </>
+              )
+            })()}
             <div className="modal-actions">
               <button className="button secondary" onClick={() => setConfirmAction(undefined)}>取消</button>
               <button
@@ -1014,16 +1080,17 @@ export default function DollhousePage() {
         />
       )}
 
-      {/* 30-second Playground Play View with dressed-up Princess */}
+      {/* 20-second Interactive Facility View (Playground / Bed Sleep / Bathtub Bath) */}
       {activePlayItem && (
         <PlaygroundPlayView
           item={activePlayItem}
           appearance={avatarAppearance}
           durationSeconds={PLAYGROUND_PLAY_DURATION_SECONDS}
           onFinish={() => {
-            const finishedName = activePlayItem.name
+            const finishedItem = activePlayItem
+            const interaction = getFacilityInteraction(finishedItem)
             setActivePlayItem(undefined)
-            notify(`在「${finishedName}」玩耍结束啦，好开心！`)
+            notify(interaction ? interaction.finishMessage(finishedItem.name) : `在「${finishedItem.name}」玩耍结束啦，好开心！`)
           }}
         />
       )}

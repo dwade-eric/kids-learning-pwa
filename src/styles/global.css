@@ -2290,8 +2290,13 @@ html.reduce-motion .animated-static-fallback { display: block; }
   clip-path: inset(66% 0 0 0);
   transform-origin: 50% 68%;
 }
+.princess-pose-sit .princess-embed-upper {
+  clip-path: inset(0 0 35% 0);
+}
 .princess-pose-sit .princess-embed-lower {
-  animation: pg-sit-legs-kick 2.4s ease-in-out infinite;
+  clip-path: inset(63% 0 0 0);
+  transform-origin: 50% 64%;
+  animation: pg-sit-legs-flat 2.4s ease-in-out infinite;
 }
 .princess-pose-right .princess-embed-upper {
   animation: pg-slide-upper-right 6s ease-in-out infinite;
@@ -2444,9 +2449,9 @@ html.reduce-motion .animated-static-fallback { display: block; }
   filter: drop-shadow(0 8px 14px rgba(48, 30, 44, .22));
 }
 .pg-avatar-on-swing {
-  left: 38.5%;
-  top: 25%;
-  width: 23%;
+  left: 38%;
+  top: 38%;
+  width: 24%;
   aspect-ratio: 2 / 3;
 }
 .pg-avatar-slide-loop {
@@ -2458,7 +2463,7 @@ html.reduce-motion .animated-static-fallback { display: block; }
 }
 .pg-avatar-combo-swing {
   left: 54.5%;
-  top: 38%;
+  top: 49%;
   width: 18%;
   aspect-ratio: 2 / 3;
 }
@@ -2471,7 +2476,7 @@ html.reduce-motion .animated-static-fallback { display: block; }
 }
 .pg-avatar-grand-swing {
   left: 42%;
-  top: 48%;
+  top: 57%;
   width: 16%;
   aspect-ratio: 2 / 3;
 }
@@ -2517,10 +2522,174 @@ html.reduce-motion .animated-static-fallback { display: block; }
     filter: brightness(0.94);
   }
 }
-@keyframes pg-sit-legs-kick {
-  0%, 100% { transform: translateY(-7%) scaleY(0.76) rotateX(-26deg); }
-  25%, 75% { transform: translateY(-5%) scaleY(0.7) rotateX(0deg); }
-  50%      { transform: translateY(-8%) scaleY(0.64) rotateX(24deg); }
+@keyframes pg-sit-legs-flat {
+  0%, 100% {
+    transform: translateY(-9%) scaleY(0.46) perspective(260px) rotateX(62deg);
+  }
+  25%, 75% {
+    transform: translateY(-8%) scaleY(0.44) perspective(260px) rotateX(66deg);
+  }
+  50% {
+    transform: translateY(-10%) scaleY(0.42) perspective(260px) rotateX(70deg);
+  }
+}
+
+/* === Bed Sleep & Bathtub Bath Play Modes === */
+.playground-play-overlay.is-bed-mode {
+  background: #282b5c;
+}
+.playground-play-overlay.is-bath-mode {
+  background: #d4f4fc;
+}
+.pg-avatar-on-bed {
+  left: 34%;
+  top: 18%;
+  width: 29%;
+  aspect-ratio: 2 / 3;
+  z-index: 3;
+  transform: rotate(-87deg);
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 6px 12px rgba(24, 14, 42, .3));
+}
+.princess-nose-bubble {
+  width: 10%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.96) 0%, rgba(206, 239, 255, 0.72) 48%, rgba(164, 214, 255, 0.45) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(130, 198, 255, 0.45), inset -2px -2px 4px rgba(130, 198, 255, 0.35);
+  transform-origin: 20% 50%;
+  animation: pg-nose-bubble-pulse 2.6s ease-in-out infinite;
+}
+.pg-bed-blanket {
+  transform-origin: 55% 75%;
+  animation: pg-bed-breathe 2.6s ease-in-out infinite;
+}
+.pg-zzz-emitter {
+  position: absolute;
+  left: 22%;
+  top: 14%;
+  width: 22%;
+  height: 36%;
+  z-index: 7;
+  pointer-events: none;
+}
+.pg-zzz {
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  font-weight: 900;
+  font-family: "SF Pro Rounded", "PingFang SC", system-ui, sans-serif;
+  color: #fff6bf;
+  text-shadow: 0 3px 12px rgba(145, 118, 232, 0.8), 0 0 2px #513880;
+  opacity: 0;
+  animation: pg-zzz-float 3.6s ease-in-out infinite;
+}
+.pg-zzz-1 { font-size: 1.5rem; left: 14%; animation-delay: 0s; }
+.pg-zzz-2 { font-size: 2.1rem; left: 30%; animation-delay: 0.75s; }
+.pg-zzz-3 { font-size: 2.4rem; left: 22%; animation-delay: 1.5s; color: #ffd9f0; }
+.pg-zzz-4 { font-size: 1.65rem; left: 40%; animation-delay: 2.25s; }
+.pg-zzz-5 { font-size: 2.2rem; left: 18%; animation-delay: 3.0s; color: #d8efff; }
+
+.pg-avatar-in-bath {
+  left: 36%;
+  top: 23%;
+  width: 28%;
+  aspect-ratio: 2 / 3;
+  z-index: 3;
+  animation: pg-bath-bob 2.6s ease-in-out infinite;
+}
+.pg-foam-pile {
+  transform-origin: 50% 62%;
+  animation: pg-foam-wobble 3s ease-in-out infinite;
+}
+.pg-bath-duck {
+  transform-origin: 534px 330px;
+  animation: pg-duck-bob 2.2s ease-in-out infinite;
+}
+.pg-water-stream {
+  animation: pg-water-flow 0.7s linear infinite;
+}
+.pg-bath-bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+.pg-bath-bubble {
+  position: absolute;
+  bottom: 36%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.96) 0%, rgba(212, 245, 255, 0.56) 46%, rgba(255, 206, 236, 0.34) 78%, rgba(255, 255, 255, 0.72) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 3px 10px rgba(102, 186, 224, 0.25);
+  opacity: 0;
+  animation: pg-bath-bubble-rise 3.2s ease-in infinite;
+}
+
+@keyframes pg-nose-bubble-pulse {
+  0%, 100% {
+    transform: translate(-10%, -30%) scale(0.35);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate(12%, -55%) scale(1.75);
+    opacity: 0.98;
+  }
+}
+@keyframes pg-bed-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-4px) scaleY(1.025); }
+}
+@keyframes pg-zzz-float {
+  0% {
+    transform: translate(0, 12px) scale(0.55) rotate(-10deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.98;
+  }
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(38px, -135px) scale(1.25) rotate(12deg);
+    opacity: 0;
+  }
+}
+@keyframes pg-bath-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-8px) rotate(1.5deg); }
+}
+@keyframes pg-foam-wobble {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-3px) scale(1.02, 0.98); }
+}
+@keyframes pg-duck-bob {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-7px) rotate(6deg); }
+}
+@keyframes pg-water-flow {
+  from { stroke-dashoffset: 22; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pg-bath-bubble-rise {
+  0% {
+    transform: translate(0, 0) scale(0.45);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  55% {
+    transform: translate(-14px, -110px) scale(1.02);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(16px, -235px) scale(1.18);
+    opacity: 0;
+  }
 }
 @keyframes pg-slide-upper-right {
   0%, 26%, 72%, 100% { transform: rotate(0deg); }

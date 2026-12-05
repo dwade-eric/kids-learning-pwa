@@ -102,31 +102,45 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(data.inventory).toHaveLength(0)
   })
 
-  it('enforces diamond purchase, 1/3 resale refund (min 1), strict sequential unlock, and preserves unlock history after selling', async () => {
-    await db.candyWallet.put({ id: 'primary', balance: 1_000, updatedAt: Date.now() })
+  it('supports direct candy fallback when diamonds are insufficient, auto-places on buy, and preserves unlock history after selling', async () => {
+    await db.candyWallet.put({ id: 'primary', balance: 100, updatedAt: Date.now() })
 
-    // 0 diamonds -> cannot buy even with 1000 candies
-    await expect(buyDollhouseItem('bed-v1')).rejects.toThrow('INSUFFICIENT_DIAMONDS')
+    // 0 diamonds + 100 candies < 4 diamonds (200 candies) -> rejects with INSUFFICIENT_DIAMONDS_AND_CANDY
+    await expect(buyDollhouseItem('bed-v1')).rejects.toThrow('INSUFFICIENT_DIAMONDS_AND_CANDY')
 
-    // Exchange 15 diamonds (750 candies)
-    await exchangeCandyForDiamonds(15, 'ex-bed')
+    // With 1 diamond + 200 candies, buying 4-diamond bed-v1 uses 1 diamond + 150 candies and auto-places into indoor-2f
+    await db.candyWallet.put({ id: 'primary', balance: 250, updatedAt: Date.now() })
+    await exchangeCandyForDiamonds(1, 'ex-partial') // 1 diamond, 200 candies left
+    const autoBought = await buyDollhouseItem('bed-v1', 'req-auto-bed', {
+      sceneId: 'indoor-2f',
+      x: 420,
+      y: 470,
+      scale: 1
+    })
+    expect(autoBought.diamonds).toBe(0)
+    expect(autoBought.diamondsSpent).toBe(1)
+    expect(autoBought.candySpent).toBe(150)
+    expect(autoBought.balance).toBe(50)
+    expect(autoBought.placement?.sceneId).toBe('indoor-2f')
+    expect(autoBought.inventoryRow.placedCount).toBe(1)
 
-    // Cannot buy T2 bed before T1 bed
-    await expect(buyDollhouseItem('bed-v2')).rejects.toThrow('PREREQUISITE_NOT_OWNED')
-
-    // Buy T1 bed (4 diamonds -> 11), then sell it (1/3 of 4 = 1 diamond -> 12)
-    const boughtT1 = await buyDollhouseItem('bed-v1', 'req-bed-1')
-    expect(boughtT1.diamonds).toBe(11)
+    // Sell bed-v1 (1/3 of 4 = 1 diamond), and verify T2 remains unlocked
     const sold = await sellDollhouseItem('bed-v1', 'sell-bed-1')
     expect(sold.refund).toBe(1)
-    expect(sold.diamonds).toBe(12)
+    expect(sold.diamonds).toBe(1)
     expect(sold.inventoryRow.ownedCount).toBe(0)
     expect(sold.inventoryRow.everOwned).toBe(true)
 
-    // T2 bed (6 diamonds) remains unlocked because bed-v1 was everOwned
+    // Cannot buy T2 sofa before T1 sofa
+    await expect(buyDollhouseItem('sofa-v2')).rejects.toThrow('PREREQUISITE_NOT_OWNED')
+
+    // Give enough candies to buy T2 bed (6 diamonds: uses 1 diamond + 250 candies)
+    await db.candyWallet.put({ id: 'primary', balance: 300, updatedAt: Date.now() })
     const boughtT2 = await buyDollhouseItem('bed-v2', 'req-bed-2')
     expect(boughtT2.inventoryRow.ownedCount).toBe(1)
-    expect(boughtT2.diamonds).toBe(12 - 6)
+    expect(boughtT2.diamonds).toBe(0)
+    expect(boughtT2.candySpent).toBe(250)
+    expect(boughtT2.balance).toBe(50)
   })
 
   it('validates mountType on placement, swaps old items back to storage, and unlocks slots', async () => {
@@ -200,25 +214,38 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(updatedPlacements.filter((p) => p.sceneId === 'balcony')).toHaveLength(1)
   })
 
-  it('charges 5 candies to play an owned playground facility for 30 seconds', async () => {
-    await db.candyWallet.put({ id: 'primary', balance: 500, updatedAt: Date.now() })
+  it('charges 5 candies for 20-second interactions on playground, bed, and bathtub', async () => {
+    await db.candyWallet.put({ id: 'primary', balance: 1_000, updatedAt: Date.now() })
     await expect(playPlaygroundFacility('playground-v1')).rejects.toThrow('ITEM_NOT_OWNED')
-    await expect(playPlaygroundFacility('bed-v1')).rejects.toThrow('NOT_PLAYABLE_FACILITY')
+    await expect(playPlaygroundFacility('sofa-v1')).rejects.toThrow('NOT_PLAYABLE_FACILITY')
 
-    await exchangeCandyForDiamonds(5, 'ex-pg')
     await buyDollhouseItem('playground-v1')
+    await buyDollhouseItem('bed-v1')
+    await buyDollhouseItem('bathtub-v1')
+
     const before = (await db.candyWallet.get('primary'))!.balance
     const res = await playPlaygroundFacility('playground-v1', 'play-req-1')
     expect(res.cost).toBe(PLAYGROUND_PLAY_COST)
     expect(res.cost).toBe(5)
     expect(res.durationSeconds).toBe(PLAYGROUND_PLAY_DURATION_SECONDS)
-    expect(res.durationSeconds).toBe(30)
+    expect(res.durationSeconds).toBe(20)
     expect(res.balance).toBe(before - 5)
+
+    // Bed sleep & bathtub bath also cost 5 candies for 20 seconds
+    const sleepRes = await playPlaygroundFacility('bed-v1', 'sleep-req-1')
+    expect(sleepRes.cost).toBe(5)
+    expect(sleepRes.durationSeconds).toBe(20)
+    expect(sleepRes.balance).toBe(before - 10)
+
+    const bathRes = await playPlaygroundFacility('bathtub-v1', 'bath-req-1')
+    expect(bathRes.cost).toBe(5)
+    expect(bathRes.durationSeconds).toBe(20)
+    expect(bathRes.balance).toBe(before - 15)
 
     // Idempotent duplicate requestId does not charge twice
     const dup = await playPlaygroundFacility('playground-v1', 'play-req-1')
     expect(dup.cost).toBe(0)
-    expect((await db.candyWallet.get('primary'))!.balance).toBe(before - 5)
+    expect((await db.candyWallet.get('primary'))!.balance).toBe(before - 15)
 
     // Rejects when candy balance < 5
     await db.candyWallet.put({ id: 'primary', balance: 4, updatedAt: Date.now() })

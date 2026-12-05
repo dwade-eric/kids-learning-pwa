@@ -173,12 +173,14 @@ export default function PrincessScene({
   appearance,
   waveKey,
   embedMode = false,
-  legBend = 'none'
+  legBend = 'none',
+  sleeping = false
 }: {
   appearance: AvatarAppearance
   waveKey: number
   embedMode?: boolean
   legBend?: 'none' | 'right' | 'left' | 'sit'
+  sleeping?: boolean
 }) {
   const hairItemId = appearance.equipped.hair
   const capeItemId = appearance.equipped.cape
@@ -336,6 +338,47 @@ export default function PrincessScene({
             alt=""
             aria-hidden="true"
           />
+        )}
+        {sleeping && (
+          <>
+            <svg
+              className="princess-sleep-eyes"
+              viewBox="0 0 100 36"
+              style={{
+                position: 'absolute',
+                top: '13.3%',
+                left: '50%',
+                width: '18.5%',
+                height: 'auto',
+                transform: 'translate(-50%, -50%)',
+                zIndex: 16,
+                pointerEvents: 'none'
+              }}
+              aria-hidden="true"
+            >
+              {/* Soft skin-toned closed eyelids covering open eyes */}
+              <ellipse cx="26" cy="18" rx="16.5" ry="13.5" fill="#fde3d3" />
+              <ellipse cx="74" cy="18" rx="16.5" ry="13.5" fill="#fde3d3" />
+              {/* Gentle rosy cheeks */}
+              <ellipse cx="18" cy="29" rx="7" ry="3.5" fill="#ff9eb8" opacity="0.45" />
+              <ellipse cx="82" cy="29" rx="7" ry="3.5" fill="#ff9eb8" opacity="0.45" />
+              {/* Curved sleeping eyelashes */}
+              <path d="M13 18 Q26 27 39 18" fill="none" stroke="#533730" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M61 18 Q74 27 87 18" fill="none" stroke="#533730" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M14 20 L10 22 M38 20 L42 22 M62 20 L58 22 M86 20 L90 22" stroke="#533730" strokeWidth="2.1" strokeLinecap="round" />
+            </svg>
+            <span
+              className="princess-nose-bubble"
+              style={{
+                position: 'absolute',
+                top: '15.2%',
+                left: '51.8%',
+                zIndex: 25,
+                pointerEvents: 'none'
+              }}
+              aria-hidden="true"
+            />
+          </>
         )}
         {accessoryItems.map(({ slot, itemId }) => {
           const src = accessorySprites[`${slot}:${itemId}`]

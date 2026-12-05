@@ -179,7 +179,11 @@ export async function loadDollhouseState() {
   }
 }
 
-export async function buyDollhouseItem(itemId: string, _requestId: string = crypto.randomUUID()) {
+export async function buyDollhouseItem(
+  itemId: string,
+  requestId: string = crypto.randomUUID(),
+  autoPlace?: { sceneId: DollhousePlacement['sceneId']; x: number; y: number; scale?: number }
+) {
   const item = dollhouseItemById(itemId)
   if (!item) throw new Error('ITEM_NOT_FOUND')
   if (!item.released) throw new Error('ITEM_LOCKED_UNRELEASED')
@@ -187,7 +191,7 @@ export async function buyDollhouseItem(itemId: string, _requestId: string = cryp
 
   return db.transaction(
     'rw',
-    [db.dollhouseState, db.dollhouseInventory, db.candyWallet, db.candyTransactions],
+    [db.dollhouseState, db.dollhouseInventory, db.dollhousePlacements, db.candyWallet, db.candyTransactions],
     async () => {
       const state = await ensureStateInTransaction()
 
@@ -206,27 +210,63 @@ export async function buyDollhouseItem(itemId: string, _requestId: string = cryp
         throw new Error('STACK_LIMIT_REACHED')
       }
 
-      if (!item.isSkin) {
+      if (!item.isSkin && !autoPlace) {
         const allInventory = await db.dollhouseInventory.toArray()
         const used = computeStorageUsed(allInventory)
         if (used >= state.storageCapacity) throw new Error('STORAGE_FULL')
       }
 
       const currentDiamonds = state.diamonds ?? 0
-      if (currentDiamonds < item.price) throw new Error('INSUFFICIENT_DIAMONDS')
+      const diamondsSpent = Math.min(currentDiamonds, item.price)
+      let candySpent = 0
+      if (currentDiamonds < item.price) {
+        const missingDiamonds = item.price - currentDiamonds
+        const candyNeeded = missingDiamonds * DIAMOND_CANDY_RATE
+        const wallet = await db.candyWallet.get('primary')
+        const currentCandies = wallet?.balance ?? 0
+        if (currentCandies < candyNeeded) {
+          throw new Error('INSUFFICIENT_DIAMONDS_AND_CANDY')
+        }
+        await spendCandyInTransaction(
+          `dollhouse-shop-candy:${requestId}`,
+          item.id,
+          candyNeeded,
+          'dollhouse-shop'
+        )
+        candySpent = candyNeeded
+      }
 
       const now = Date.now()
       const stateAfterSpend: DollhouseState = {
         ...state,
-        diamonds: currentDiamonds - item.price,
+        diamonds: currentDiamonds - diamondsSpent,
         updatedAt: now
       }
       await db.dollhouseState.put(stateAfterSpend)
+
+      let placement: DollhousePlacement | undefined
+      if (autoPlace) {
+        const clampedX = Math.round(Math.min(940, Math.max(60, autoPlace.x)))
+        const clampedY = Math.round(Math.min(620, Math.max(70, autoPlace.y)))
+        const clampedScale = Math.round(Math.min(2.2, Math.max(0.5, autoPlace.scale ?? 1)) * 100) / 100
+        placement = {
+          slotId: `free:${autoPlace.sceneId}:${crypto.randomUUID()}`,
+          sceneId: autoPlace.sceneId,
+          itemId: item.id,
+          x: clampedX,
+          y: clampedY,
+          scale: clampedScale,
+          placedAt: now,
+          updatedAt: now
+        }
+        await db.dollhousePlacements.put(placement)
+      }
 
       const inventoryRow: DollhouseInventoryRow = existing
         ? {
             ...existing,
             ownedCount: existing.ownedCount + 1,
+            placedCount: existing.placedCount + (placement ? 1 : 0),
             everOwned: true,
             updatedAt: now
           }
@@ -236,7 +276,7 @@ export async function buyDollhouseItem(itemId: string, _requestId: string = cryp
             variantIndex: item.variantIndex,
             tier: item.tier,
             ownedCount: 1,
-            placedCount: 0,
+            placedCount: placement ? 1 : 0,
             everOwned: true,
             firstAcquiredAt: now,
             updatedAt: now
@@ -248,8 +288,11 @@ export async function buyDollhouseItem(itemId: string, _requestId: string = cryp
       return {
         item,
         inventoryRow,
+        placement,
         state: prog.state,
         diamonds: prog.state.diamonds ?? 0,
+        diamondsSpent,
+        candySpent,
         balance: wallet?.balance ?? 0,
         leveledUp: prog.leveledUp,
         newlyCompletedFamilies: prog.newlyCompletedFamilies
@@ -763,10 +806,64 @@ export async function drawDollhouseGacha(
 }
 
 export const PLAYGROUND_PLAY_COST = 5
-export const PLAYGROUND_PLAY_DURATION_SECONDS = 30
+export const PLAYGROUND_PLAY_DURATION_SECONDS = 20
+
+export type FacilityInteractionKind = 'play' | 'sleep' | 'bath'
+
+export interface FacilityInteractionInfo {
+  kind: FacilityInteractionKind
+  actionLabel: string
+  confirmTitle: (name: string) => string
+  confirmDesc: string
+  finishMessage: (name: string) => string
+  cost: number
+  durationSeconds: number
+}
+
+export function getFacilityInteraction(item?: DollhouseItem): FacilityInteractionInfo | undefined {
+  if (!item) return undefined
+  if (item.familyId === 'playground') {
+    return {
+      kind: 'play',
+      actionLabel: '玩耍',
+      confirmTitle: (name) => `去「${name}」玩耍？`,
+      confirmDesc: `由你当前变装商城的公主形象畅玩 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒专属动画！`,
+      finishMessage: (name) => `在「${name}」玩耍结束啦，好开心！`,
+      cost: PLAYGROUND_PLAY_COST,
+      durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS
+    }
+  }
+  if (item.familyId === 'bed') {
+    return {
+      kind: 'sleep',
+      actionLabel: '睡觉',
+      confirmTitle: (name) => `在「${name}」睡个香甜午觉？`,
+      confirmDesc: `由你当前变装商城的公主形象躺上小床香甜入睡 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒！`,
+      finishMessage: (name) => `在「${name}」睡醒啦，精神满满！`,
+      cost: PLAYGROUND_PLAY_COST,
+      durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS
+    }
+  }
+  if (item.familyId === 'bathtub') {
+    return {
+      kind: 'bath',
+      actionLabel: '洗澡',
+      confirmTitle: (name) => `去「${name}」洗个泡泡浴？`,
+      confirmDesc: `由你当前变装商城的公主形象坐进泡泡浴缸舒舒服服洗 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒！`,
+      finishMessage: (name) => `在「${name}」洗完香喷喷的泡泡浴啦！`,
+      cost: PLAYGROUND_PLAY_COST,
+      durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS
+    }
+  }
+  return undefined
+}
 
 export function isPlayablePlayground(item?: DollhouseItem): boolean {
   return Boolean(item && item.familyId === 'playground')
+}
+
+export function isInteractiveFacility(item?: DollhouseItem): boolean {
+  return Boolean(getFacilityInteraction(item))
 }
 
 export async function playPlaygroundFacility(
@@ -775,7 +872,7 @@ export async function playPlaygroundFacility(
 ) {
   const item = dollhouseItemById(itemId)
   if (!item) throw new Error('ITEM_NOT_FOUND')
-  if (!isPlayablePlayground(item)) throw new Error('NOT_PLAYABLE_FACILITY')
+  if (!isInteractiveFacility(item)) throw new Error('NOT_PLAYABLE_FACILITY')
 
   return db.transaction(
     'rw',
