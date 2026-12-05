@@ -15,6 +15,7 @@ import {
   Layers,
   Lock,
   Moon,
+  Play,
   Search,
   ShoppingBag,
   Sparkles,
@@ -29,12 +30,14 @@ import {
   ZoomOut
 } from 'lucide-react'
 import type {
+  AvatarAppearance,
   DollhouseGachaMode,
   DollhouseInventoryRow,
   DollhousePlacement,
   DollhouseState,
   DollhouseWeatherMode
 } from '../../types'
+import { loadDressUpState } from '../dressup/service'
 import {
   DIAMOND_CANDY_RATE,
   DOLLHOUSE_FAMILIES,
@@ -56,6 +59,7 @@ import {
 import DollhouseItemGraphic from './DollhouseItemGraphic'
 import DollhouseScene from './DollhouseScene'
 import GachaModal from './GachaModal'
+import PlaygroundPlayView from './PlaygroundPlayView'
 import type { GachaRollOutcome } from './gachaEngine'
 import {
   DOLLHOUSE_SCENES,
@@ -66,14 +70,18 @@ import {
   type SceneSlot
 } from './scenes'
 import {
+  PLAYGROUND_PLAY_COST,
+  PLAYGROUND_PLAY_DURATION_SECONDS,
   buyDollhouseItem,
   createInitialDollhouseState,
   drawDollhouseGacha,
   exchangeCandyForDiamonds,
   expandStorageBox,
   getVariantStatus,
+  isPlayablePlayground,
   loadDollhouseState,
   placeFreeDollhouseItem,
+  playPlaygroundFacility,
   removeDollhousePlacement,
   sellDollhouseItem,
   setDollhouseWeather,
@@ -89,6 +97,7 @@ type ConfirmAction =
   | { kind: 'unlock-slot'; slot: SceneSlot; useTicket: boolean; cost: number }
   | { kind: 'expand-storage'; cost: number; nextCapacity: number }
   | { kind: 'gacha'; mode: DollhouseGachaMode; cost: number }
+  | { kind: 'play-playground'; item: DollhouseItem }
 
 const GROUPS: DollhouseGroup[] = ['furniture', 'decor', 'plants', 'garden-facility']
 
@@ -123,6 +132,12 @@ export default function DollhousePage() {
   const [exchangeOpen, setExchangeOpen] = useState(false)
   const [exchangeAmount, setExchangeAmount] = useState('2')
   const [gachaResults, setGachaResults] = useState<GachaRollOutcome[]>()
+  const [activePlayItem, setActivePlayItem] = useState<DollhouseItem>()
+  const [avatarAppearance, setAvatarAppearance] = useState<AvatarAppearance>({
+    id: 'primary',
+    equipped: {},
+    updatedAt: 0
+  })
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -136,7 +151,10 @@ export default function DollhousePage() {
   }, [])
 
   const refresh = useCallback(async () => {
-    const data = await loadDollhouseState()
+    const [data, dressup] = await Promise.all([
+      loadDollhouseState(),
+      loadDressUpState()
+    ])
     setState(data.state)
     setInventory(data.inventory)
     setPlacements(data.placements)
@@ -144,6 +162,7 @@ export default function DollhousePage() {
     setStorageUsed(data.storageUsed)
     setTodayPaidGachaCount(data.todayPaidGachaCount)
     setDailyGachaLimit(data.dailyGachaLimit)
+    setAvatarAppearance(dressup.appearance)
   }, [])
 
   useEffect(() => {
@@ -261,6 +280,13 @@ export default function DollhousePage() {
         const res = await drawDollhouseGacha(action.mode)
         setGachaResults(res.results)
         if (res.leveledUp) notify(`太幸运了！玩具屋升级到 Lv.${res.state.level}！`)
+      })
+    } else if (action.kind === 'play-playground') {
+      void runAction(async () => {
+        await playPlaygroundFacility(action.item.id)
+        setDrawerTab(null)
+        setSelectedPlacementId(undefined)
+        setActivePlayItem(action.item)
       })
     }
   }
@@ -441,10 +467,19 @@ export default function DollhousePage() {
         </div>
       )}
 
-      {/* Selected Placed Item Transform Bar (Scale & Remove) */}
+      {/* Selected Placed Item Transform Bar (Scale, Play & Remove) */}
       {selectedPlacement && selectedPlacedItem && !drawerTab && (
         <div className="dollhouse-transform-bar" role="region" aria-label="调整选中物品大小和位置">
           <strong>{selectedPlacedItem.name}</strong>
+          {isPlayablePlayground(selectedPlacedItem) && (
+            <button
+              className="transform-btn play-btn"
+              disabled={busy}
+              onClick={() => setConfirmAction({ kind: 'play-playground', item: selectedPlacedItem })}
+            >
+              <Play size={15} fill="currentColor" /> 玩耍 ({PLAYGROUND_PLAY_COST}糖果)
+            </button>
+          )}
           <button
             className="transform-btn"
             aria-label="缩小"
@@ -636,6 +671,15 @@ export default function DollhousePage() {
                           <small>{MOUNT_LABELS[item.mountType]} · 拥有 {row.ownedCount}{item.isSkin ? ' (外观)' : ` / 闲置 ${freeCount}`}</small>
                         </div>
                         <div className="dollhouse-card-btns">
+                          {isPlayablePlayground(item) && (
+                            <button
+                              className="button compact play-btn"
+                              disabled={busy}
+                              onClick={() => setConfirmAction({ kind: 'play-playground', item })}
+                            >
+                              <Play size={13} fill="currentColor" /> 玩耍
+                            </button>
+                          )}
                           <button
                             className="button compact primary"
                             disabled={busy || (!item.isSkin && freeCount <= 0)}
@@ -760,7 +804,17 @@ export default function DollhousePage() {
                                   {status.isNextUpgrade ? ' 升级' : ' 再买'}
                                 </button>
                               ) : (
-                                <span className="variant-owned-tag">✓ 已拥有</span>
+                                isPlayablePlayground(item) ? (
+                                  <button
+                                    className="variant-action-btn play"
+                                    disabled={busy}
+                                    onClick={() => setConfirmAction({ kind: 'play-playground', item })}
+                                  >
+                                    <Play size={12} fill="currentColor" /> 玩耍 {PLAYGROUND_PLAY_COST}糖
+                                  </button>
+                                ) : (
+                                  <span className="variant-owned-tag">✓ 已拥有</span>
+                                )
                               )}
                             </div>
                           )
@@ -841,7 +895,7 @@ export default function DollhousePage() {
               </div>
 
               <div className="gacha-odds-note">
-                <strong>概率公示：</strong>1★ 52% · 2★ 30% · 3★ 13% · 4★ 4% · 5★ 1%（未拥有款式权重 ×2；重复外观或满堆叠自动按 1/3 价格折算糖果返还）
+                <strong>概率公示：</strong>1★ 50% · 2★ 25% · 3★ 15% · 4★ 8% · 5★ 2%（未拥有款式权重 ×2；重复外观或满堆叠自动按 1/3 价格折算糖果返还）
               </div>
             </div>
           )}
@@ -960,6 +1014,15 @@ export default function DollhousePage() {
                 </p>
               </>
             )}
+            {confirmAction.kind === 'play-playground' && (
+              <>
+                <Play size={34} />
+                <h2>去「{confirmAction.item.name}」玩耍？</h2>
+                <p>
+                  将花费 <strong>{PLAYGROUND_PLAY_COST}</strong> 颗糖果，由你当前变装商城的公主形象畅玩 <strong>{PLAYGROUND_PLAY_DURATION_SECONDS}</strong> 秒专属动画！
+                </p>
+              </>
+            )}
             <div className="modal-actions">
               <button className="button secondary" onClick={() => setConfirmAction(undefined)}>取消</button>
               <button
@@ -1026,6 +1089,20 @@ export default function DollhousePage() {
       {/* Gacha Result Modal */}
       {gachaResults && (
         <GachaModal results={gachaResults} onClose={() => setGachaResults(undefined)} />
+      )}
+
+      {/* 30-second Playground Play View with dressed-up Princess */}
+      {activePlayItem && (
+        <PlaygroundPlayView
+          item={activePlayItem}
+          appearance={avatarAppearance}
+          durationSeconds={PLAYGROUND_PLAY_DURATION_SECONDS}
+          onFinish={() => {
+            const finishedName = activePlayItem.name
+            setActivePlayItem(undefined)
+            notify(`在「${finishedName}」玩耍结束啦，好开心！`)
+          }}
+        />
       )}
     </div>
   )

@@ -6,109 +6,257 @@ const GOLD = '#eab949'
 const GOLD_DARK = '#b8821c'
 
 /**
- * 2.5D WowEscape-style Sofas (T1–T5):
- * True 3D box frame, perspective seat surface, smooth gradient scalloped lobes,
- * cylindrical bolster armrests, and angled striped throw pillows.
+ * High-craft 2.5D Sofas (T1–T5) with unmistakably distinct silhouettes & materials:
+ * T1 木长凳 -> T2 布艺沙发 -> T3 真皮沙发 -> T4 云朵懒人沙发 -> T5 天鹅绒公主沙发
  */
 function renderSofa(item: DollhouseItem, uid: string) {
-  const { tier, primaryColor: c1, accentColor: c2 } = item
+  const { tier } = item
 
-  // T1: 3/4 Perspective Slatted Wooden Bench (4 depth-offset legs + beveled top plane)
+  // T1: 木长凳 — Warm Nordic slatted oak bench with curved wooden armrests & tied cream seat pad
   if (tier === 1) {
     return (
       <g>
-        <polygon points="18,136 140,136 150,124 28,124" fill="rgba(60,40,25,0.16)" />
+        <defs>
+          <linearGradient id={`${uid}-oak`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#e6bd90" />
+            <stop offset="55%" stopColor="#cc9765" />
+            <stop offset="100%" stopColor="#a66f40" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="80" cy="138" rx="62" ry="9" fill="rgba(78,54,36,0.16)" />
         {/* Back recessed legs */}
-        <rect x="34" y="88" width="7" height="36" fill="#8f5d36" stroke={INK} strokeWidth={LINE_THIN} />
-        <rect x="128" y="88" width="7" height="36" fill="#8f5d36" stroke={INK} strokeWidth={LINE_THIN} />
-        {/* Backrest posts & angled slats */}
-        <polygon points="32,46 39,46 39,94 32,94" fill="#b37a4c" stroke={INK} strokeWidth={LINE_THIN} />
-        <polygon points="126,46 133,46 133,94 126,94" fill="#b37a4c" stroke={INK} strokeWidth={LINE_THIN} />
-        <polygon points="32,52 133,52 133,64 32,64" fill="#d9a574" stroke={INK} strokeWidth={LINE_THIN} />
-        <polygon points="32,70 133,70 133,81 32,81" fill="#cc9664" stroke={INK} strokeWidth={LINE_THIN} />
-        {/* 3D Perspective Seat Top Plane + Front Edge + Side Edge */}
-        <polygon points="14,104 30,88 136,88 122,104" fill="#e8bd92" stroke={INK} strokeWidth={LINE_THIN} />
-        <polygon points="14,104 122,104 122,113 14,113" fill="#c78e5c" stroke={INK} strokeWidth={LINE_THIN} />
-        <polygon points="122,104 136,88 136,97 122,113" fill="#a87042" stroke={INK} strokeWidth={LINE_THIN} />
+        <rect x="28" y="96" width="7" height="38" rx="2.5" fill="#9a6539" stroke={INK} strokeWidth={LINE_THIN} />
+        <rect x="125" y="96" width="7" height="38" rx="2.5" fill="#9a6539" stroke={INK} strokeWidth={LINE_THIN} />
+        {/* Wooden slatted backrest */}
+        <rect x="26" y="48" width="108" height="10" rx="4" fill={`url(#${uid}-oak)`} stroke={INK} strokeWidth="1.4" />
+        {[38, 54, 70, 86, 102, 118].map((sx) => (
+          <rect key={sx} x={sx} y="56" width="6" height="38" rx="2" fill="#d9a878" stroke={INK} strokeWidth="1.15" />
+        ))}
+        {/* Side wooden armrests */}
+        <path d="M22,74 Q22,68 30,68 L36,68 L36,102 L22,102 Z" fill={`url(#${uid}-oak)`} stroke={INK} strokeWidth="1.4" />
+        <path d="M138,74 Q138,68 130,68 L124,68 L124,102 L138,102 Z" fill={`url(#${uid}-oak)`} stroke={INK} strokeWidth="1.4" />
+        {/* Bench seat base */}
+        <rect x="20" y="96" width="120" height="14" rx="4" fill={`url(#${uid}-oak)`} stroke={INK} strokeWidth="1.5" />
+        {/* Soft tied linen seat pad */}
+        <rect x="30" y="88" width="100" height="12" rx="6" fill="#fff8ee" stroke="#c5a484" strokeWidth="1.3" />
+        <line x1="64" y1="89" x2="64" y2="99" stroke="#e4cfb8" strokeWidth="1.2" />
+        <line x1="96" y1="89" x2="96" y2="99" stroke="#e4cfb8" strokeWidth="1.2" />
         {/* Front legs */}
-        <rect x="18" y="113" width="8" height="24" fill="#bd8352" stroke={INK} strokeWidth={LINE_THIN} />
-        <rect x="112" y="113" width="8" height="24" fill="#bd8352" stroke={INK} strokeWidth={LINE_THIN} />
+        <rect x="24" y="110" width="8" height="28" rx="3" fill="#be8452" stroke={INK} strokeWidth="1.4" />
+        <rect x="128" y="110" width="8" height="28" rx="3" fill="#be8452" stroke={INK} strokeWidth="1.4" />
       </g>
     )
   }
 
-  // T2–T5: Signature WowEscape 2.5D Daybed/Sofa with 3D box base, radial-shaded scalloped back, bolsters & angled pillows
-  const backColor =
-    tier === 2 ? '#e38ca4' : tier === 3 ? '#a85a3a' : tier === 4 ? '#f25ca2' : '#d64586'
-  const backHi =
-    tier === 2 ? '#ffd2df' : tier === 3 ? '#d98a64' : tier === 4 ? '#ff99cc' : '#ff8ec2'
-  const seatTop =
-    tier === 2 ? '#f5b882' : tier === 3 ? '#c4754d' : tier === 4 ? '#ffa73b' : '#eb6b9c'
-  const seatFront =
-    tier === 2 ? '#de965d' : tier === 3 ? '#9c5230' : tier === 4 ? '#eb851c' : '#c44678'
-  const frameFront = tier === 5 ? '#f5d98c' : '#e6dccb'
-  const frameSide = tier === 5 ? '#d9b559' : '#c9bda8'
-  const bolsterColor = tier === 4 ? '#ff7c43' : tier === 3 ? '#8c4424' : c1
+  // T2: 布艺沙发 — Cozy Scandinavian cream/oatmeal 2-seater fabric sofa with mint knit throw & blush pillows
+  if (tier === 2) {
+    return (
+      <g>
+        <defs>
+          <linearGradient id={`${uid}-fab`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fffdf9" />
+            <stop offset="60%" stopColor="#f5eae0" />
+            <stop offset="100%" stopColor="#e2d0be" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="80" cy="140" rx="66" ry="9" fill="rgba(78,56,42,0.16)" />
+        {/* Tapered oak legs */}
+        <path d="M28,124 L24,139 L31,139 L35,124 Z" fill="#c68f5d" stroke={INK} strokeWidth="1.2" />
+        <path d="M132,124 L136,139 L129,139 L125,124 Z" fill="#c68f5d" stroke={INK} strokeWidth="1.2" />
+        {/* Two plump fabric backrest cushions */}
+        <rect x="24" y="46" width="56" height="48" rx="14" fill={`url(#${uid}-fab)`} stroke={INK} strokeWidth="1.5" />
+        <rect x="80" y="46" width="56" height="48" rx="14" fill={`url(#${uid}-fab)`} stroke={INK} strokeWidth="1.5" />
+        {/* Subtle stitch dimples */}
+        <circle cx="52" cy="68" r="2" fill="#ccb59e" />
+        <circle cx="108" cy="68" r="2" fill="#ccb59e" />
+        {/* Pastel blush & butter throw pillows */}
+        <rect x="30" y="64" width="24" height="22" rx="7" transform="rotate(-10 42 75)" fill="#f8c8d6" stroke={INK} strokeWidth="1.3" />
+        <rect x="106" y="64" width="24" height="22" rx="7" transform="rotate(10 118 75)" fill="#ffe5a8" stroke={INK} strokeWidth="1.3" />
+        {/* Thick plush seat cushions */}
+        <rect x="24" y="88" width="56" height="22" rx="9" fill="#fffaf3" stroke={INK} strokeWidth="1.5" />
+        <rect x="80" y="88" width="56" height="22" rx="9" fill="#fffaf3" stroke={INK} strokeWidth="1.5" />
+        {/* Lower fabric base frame */}
+        <rect x="18" y="108" width="124" height="18" rx="6" fill="#eadbc9" stroke={INK} strokeWidth="1.5" />
+        {/* Rounded fabric armrests */}
+        <rect x="12" y="72" width="18" height="52" rx="9" fill={`url(#${uid}-fab)`} stroke={INK} strokeWidth="1.5" />
+        <rect x="130" y="72" width="18" height="52" rx="9" fill={`url(#${uid}-fab)`} stroke={INK} strokeWidth="1.5" />
+        {/* Draped pastel-mint knitted throw blanket on right armrest */}
+        <path d="M126,72 Q142,72 146,84 L144,116 Q134,120 124,114 Z" fill="#bce6d8" stroke="#7aa898" strokeWidth="1.3" />
+        <line x1="128" y1="92" x2="143" y2="92" stroke="#ffffff" strokeWidth="1.5" opacity="0.7" />
+        <line x1="127" y1="104" x2="142" y2="104" stroke="#ffffff" strokeWidth="1.5" opacity="0.7" />
+      </g>
+    )
+  }
 
+  // T3: 真皮沙发 — Rich caramel Chesterfield diamond-tufted leather sofa with rolled arms & brass nailheads
+  if (tier === 3) {
+    return (
+      <g>
+        <defs>
+          <linearGradient id={`${uid}-lth`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#d98c57" />
+            <stop offset="48%" stopColor="#b36234" />
+            <stop offset="100%" stopColor="#7f3e1d" />
+          </linearGradient>
+          <linearGradient id={`${uid}-lth2`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#e59e6a" />
+            <stop offset="100%" stopColor="#9e5229" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="80" cy="142" rx="68" ry="9" fill="rgba(72,40,22,0.22)" />
+        {/* Dark walnut turned bun feet */}
+        <ellipse cx="30" cy="136" rx="7" ry="6" fill="#5e3219" stroke={INK} strokeWidth="1.3" />
+        <ellipse cx="130" cy="136" rx="7" ry="6" fill="#5e3219" stroke={INK} strokeWidth="1.3" />
+        {/* High Chesterfield tufted leather backrest */}
+        <path
+          d="M22,92 L22,58 Q22,42 42,42 L118,42 Q138,42 138,58 L138,92 Z"
+          fill={`url(#${uid}-lth)`}
+          stroke="#5c311a"
+          strokeWidth="1.6"
+        />
+        {/* Leather top gloss highlight */}
+        <path d="M34,48 L126,48" stroke="#f5c095" strokeWidth="3.2" strokeLinecap="round" opacity="0.55" />
+        {/* Diamond button tufting lines & buttons */}
+        <path
+          d="M44,54 L58,68 L72,54 L86,68 L100,54 L114,68 M44,82 L58,68 L72,82 L86,68 L100,82 L114,68"
+          fill="none"
+          stroke="#753819"
+          strokeWidth="1.2"
+          opacity="0.65"
+        />
+        {[
+          [58, 68], [86, 68], [44, 54], [72, 54], [100, 54], [114, 68]
+        ].map(([bx, by], i) => (
+          <circle key={i} cx={bx} cy={by} r="2.3" fill="#6b3216" stroke="#e5a474" strokeWidth="0.7" />
+        ))}
+        {/* Plump triple leather seat cushions */}
+        <rect x="24" y="88" width="38" height="22" rx="8" fill={`url(#${uid}-lth2)`} stroke="#5c311a" strokeWidth="1.5" />
+        <rect x="61" y="88" width="38" height="22" rx="8" fill={`url(#${uid}-lth2)`} stroke="#5c311a" strokeWidth="1.5" />
+        <rect x="98" y="88" width="38" height="22" rx="8" fill={`url(#${uid}-lth2)`} stroke="#5c311a" strokeWidth="1.5" />
+        {/* Warm cream accent pillow */}
+        <rect x="68" y="66" width="24" height="20" rx="6" fill="#fff3de" stroke="#8a5634" strokeWidth="1.3" />
+        {/* Base fascia with brass studs */}
+        <rect x="18" y="108" width="124" height="24" rx="5" fill={`url(#${uid}-lth)`} stroke="#5c311a" strokeWidth="1.5" />
+        {/* Rolled scroll armrests with brass nailhead trim */}
+        <path d="M10,74 C10,58 32,58 32,74 L32,126 L12,126 Z" fill={`url(#${uid}-lth2)`} stroke="#5c311a" strokeWidth="1.5" />
+        <path d="M150,74 C150,58 128,58 128,74 L128,126 L148,126 Z" fill={`url(#${uid}-lth2)`} stroke="#5c311a" strokeWidth="1.5" />
+        {[74, 84, 94, 104, 114].map((ny) => (
+          <g key={ny}>
+            <circle cx="16" cy={ny} r="1.8" fill={GOLD} />
+            <circle cx="144" cy={ny} r="1.8" fill={GOLD} />
+          </g>
+        ))}
+      </g>
+    )
+  }
+
+  // T4: 云朵懒人沙发 — Ultra-fluffy billowy marshmallow cloud sofa with dreamy pastel star/moon cushions
+  if (tier === 4) {
+    return (
+      <g>
+        <defs>
+          <radialGradient id={`${uid}-cld`} cx="45%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="68%" stopColor="#f4f8ff" />
+            <stop offset="100%" stopColor="#d9e5f7" />
+          </radialGradient>
+        </defs>
+        {/* Dreamy pastel rug shadow */}
+        <ellipse cx="80" cy="140" rx="70" ry="11" fill="#dcecff" opacity="0.55" />
+        {/* Billowy cloud backrest puffs */}
+        <circle cx="38" cy="70" r="24" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        <circle cx="122" cy="70" r="24" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        <circle cx="62" cy="58" r="26" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        <circle cx="98" cy="58" r="26" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        <circle cx="80" cy="52" r="25" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.4" />
+        {/* Hide internal overlap strokes for fluffy unified cloud look */}
+        <ellipse cx="80" cy="74" rx="54" ry="22" fill="#fbfdff" />
+        {/* Pastel star & heart pillows */}
+        <polygon
+          points="48,66 51,73 59,74 53,79 55,87 48,83 41,87 43,79 37,74 45,73"
+          fill="#ffe48a"
+          stroke="#c99938"
+          strokeWidth="1.2"
+        />
+        <circle cx="110" cy="76" r="11" fill="#ffc4dc" stroke="#c9809c" strokeWidth="1.2" />
+        <circle cx="80" cy="78" r="10" fill="#c7e8ff" stroke="#7eaed4" strokeWidth="1.2" />
+        {/* Marshmallow puff armrests & deep sink-in cloud seat */}
+        <ellipse cx="22" cy="100" rx="16" ry="20" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        <ellipse cx="138" cy="100" rx="16" ry="20" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        <rect x="26" y="90" width="36" height="36" rx="16" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        <rect x="62" y="90" width="36" height="36" rx="16" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        <rect x="98" y="90" width="36" height="36" rx="16" fill={`url(#${uid}-cld)`} stroke="#9bb2d4" strokeWidth="1.5" />
+        {/* Fluffy lower cloud scallops */}
+        <path
+          d="M16,120 Q36,136 58,128 Q80,138 102,128 Q124,136 144,120 Q138,136 80,136 Q22,136 16,120 Z"
+          fill="#e7f0fc"
+          stroke="#9bb2d4"
+          strokeWidth="1.3"
+        />
+      </g>
+    )
+  }
+
+  // T5: 天鹅绒公主沙发 — Royal rose-velvet & gilded Rococo princess settee with jeweled crown, shell tufting & silk tassels
   return (
     <g>
       <defs>
-        <radialGradient id={`${uid}-lobe`} cx="50%" cy="32%" r="65%">
-          <stop offset="0%" stopColor={backHi} />
-          <stop offset="100%" stopColor={backColor} />
-        </radialGradient>
-        <linearGradient id={`${uid}-seat`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={seatTop} />
-          <stop offset="100%" stopColor={seatFront} />
+        <linearGradient id={`${uid}-vel`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ff9bc4" />
+          <stop offset="48%" stopColor="#e25892" />
+          <stop offset="100%" stopColor="#a82d62" />
+        </linearGradient>
+        <linearGradient id={`${uid}-gld5`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fff7c2" />
+          <stop offset="45%" stopColor="#f4c752" />
+          <stop offset="100%" stopColor="#b87e18" />
         </linearGradient>
       </defs>
-      {/* Ground shadow */}
-      <polygon points="14,142 146,142 152,134 20,134" fill="rgba(60,40,25,0.16)" />
-
-      {/* 3-Lobe Scalloped Plush Backrest (exact WowEscape silhouette!) */}
-      <ellipse cx="44" cy="78" rx="22" ry="18" fill={`url(#${uid}-lobe)`} stroke={INK} strokeWidth={LINE_THIN} />
-      <ellipse cx="116" cy="78" rx="22" ry="18" fill={`url(#${uid}-lobe)`} stroke={INK} strokeWidth={LINE_THIN} />
-      <ellipse cx="80" cy="70" rx="34" ry="28" fill={`url(#${uid}-lobe)`} stroke={INK} strokeWidth={LINE_THIN} />
-      {tier === 5 && (
-        <polygon points="80,34 86,44 80,52 74,44" fill="#9be8ff" stroke={GOLD_DARK} strokeWidth="1.4" />
-      )}
-
-      {/* 3D Outer Box Frame Sides (sloped armrests) */}
-      <polygon points="10,136 10,94 24,68 30,68 24,96 24,136" fill={frameSide} stroke={INK} strokeWidth={LINE_THIN} />
-      <polygon points="150,136 150,94 136,68 130,68 136,96 136,136" fill={frameSide} stroke={INK} strokeWidth={LINE_THIN} />
-
-      {/* Perspective Seat Cushion Top Plane + Curved Front Lip */}
-      <polygon points="16,102 30,84 130,84 144,102" fill={`url(#${uid}-seat)`} stroke={INK} strokeWidth={LINE_THIN} />
-      <path d="M16,102 L144,102 L142,112 Q80,118 18,112 Z" fill={seatFront} stroke={INK} strokeWidth={LINE_THIN} />
-
-      {/* Cylindrical 3D Bolster Armrests (left & right) */}
-      <g>
-        <path d="M16,96 Q24,84 36,88 L28,104 Q16,104 16,96 Z" fill={bolsterColor} stroke={INK} strokeWidth={LINE_THIN} />
-        <ellipse cx="22" cy="96" rx="8" ry="9" fill={backHi} stroke={INK} strokeWidth={LINE_THIN} />
-        <path d="M144,96 Q136,84 124,88 L132,104 Q144,104 144,96 Z" fill={bolsterColor} stroke={INK} strokeWidth={LINE_THIN} />
-        <ellipse cx="138" cy="96" rx="8" ry="9" fill={backHi} stroke={INK} strokeWidth={LINE_THIN} />
-      </g>
-
-      {/* Angled Striped Throw Pillows in 3D Perspective */}
-      <g transform="translate(46, 82) rotate(-14)">
-        <rect x="-12" y="-12" width="24" height="22" rx="4" fill="#6b4464" stroke={INK} strokeWidth={LINE_THIN} />
-        <line x1="-6" y1="-11" x2="-6" y2="9" stroke="#57b86a" strokeWidth="3" />
-        <line x1="4" y1="-11" x2="4" y2="9" stroke="#57b86a" strokeWidth="3" />
-      </g>
-      <g transform="translate(80, 82)">
-        <rect x="-13" y="-12" width="26" height="22" rx="4" fill={c2} stroke={INK} strokeWidth={LINE_THIN} />
-        <line x1="-12" y1="-4" x2="12" y2="-4" stroke={c1} strokeWidth="3" opacity="0.8" />
-        <line x1="-12" y1="3" x2="12" y2="3" stroke={c1} strokeWidth="3" opacity="0.8" />
-      </g>
-      <g transform="translate(114, 82) rotate(14)">
-        <rect x="-12" y="-12" width="24" height="22" rx="4" fill="#6b4464" stroke={INK} strokeWidth={LINE_THIN} />
-        <line x1="-5" y1="-11" x2="-5" y2="9" stroke="#57b86a" strokeWidth="3" />
-        <line x1="5" y1="-11" x2="5" y2="9" stroke="#57b86a" strokeWidth="3" />
-      </g>
-
-      {/* Crisp 3D Front Base Fascia Box */}
-      <rect x="10" y="112" width="140" height="24" fill={frameFront} stroke={INK} strokeWidth={LINE_THIN} />
-      <rect x="16" y="117" width="128" height="14" fill="none" stroke={frameSide} strokeWidth="1.5" />
+      {/* Royal glow */}
+      <ellipse cx="80" cy="142" rx="68" ry="10" fill="#f7c4e0" opacity="0.34" />
+      {/* Gilded Rococo cabriole legs */}
+      <path d="M28,124 Q20,136 26,144 L34,144 Q32,134 38,124 Z" fill={`url(#${uid}-gld5)`} stroke="#7d5210" strokeWidth="1.3" />
+      <path d="M132,124 Q140,136 134,144 L126,144 Q128,134 122,124 Z" fill={`url(#${uid}-gld5)`} stroke="#7d5210" strokeWidth="1.3" />
+      {/* Sculpted gilded-gold shell-arched backrest frame */}
+      <path
+        d="M20,94 C18,62 34,44 54,48 C62,32 98,32 106,48 C126,44 142,62 140,94 Z"
+        fill={`url(#${uid}-gld5)`}
+        stroke="#7d5210"
+        strokeWidth="1.6"
+      />
+      {/* Jeweled royal crown crest */}
+      <path
+        d="M64,34 L67,18 L74,25 L80,14 L86,25 L93,18 L96,34 Z"
+        fill={`url(#${uid}-gld5)`}
+        stroke="#7d5210"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <circle cx="80" cy="25" r="3.4" fill="#e54877" stroke="#fff7c8" strokeWidth="1" />
+      <circle cx="70" cy="27" r="2" fill="#70d0ff" />
+      <circle cx="90" cy="27" r="2" fill="#70d0ff" />
+      {/* Plush rose-velvet scalloped shell backrest */}
+      <path
+        d="M26,92 C25,66 38,52 56,55 C64,40 96,40 104,55 C122,52 135,66 134,92 Z"
+        fill={`url(#${uid}-vel)`}
+        stroke="#8a2450"
+        strokeWidth="1.3"
+      />
+      {/* Shell vertical velvet fluting lines */}
+      <path d="M56,56 L58,90 M80,43 L80,90 M104,56 L102,90" stroke="#ffb8d6" strokeWidth="1.6" opacity="0.6" />
+      {/* Satin pearl bolster pillows */}
+      <ellipse cx="38" cy="86" rx="11" ry="8" fill="#fff5fa" stroke={`url(#${uid}-gld5)`} strokeWidth="1.6" />
+      <ellipse cx="122" cy="86" rx="11" ry="8" fill="#fff5fa" stroke={`url(#${uid}-gld5)`} strokeWidth="1.6" />
+      <polygon points="80,68 88,78 80,88 72,78" fill="#fff4c4" stroke={`url(#${uid}-gld5)`} strokeWidth="1.5" />
+      {/* Curved gilded scroll armrests */}
+      <path d="M10,82 C10,68 28,68 28,84 L28,118 L14,118 Z" fill={`url(#${uid}-gld5)`} stroke="#7d5210" strokeWidth="1.4" />
+      <path d="M150,82 C150,68 132,68 132,84 L132,118 L146,118 Z" fill={`url(#${uid}-gld5)`} stroke="#7d5210" strokeWidth="1.4" />
+      {/* Lush velvet seat cushion */}
+      <rect x="22" y="90" width="116" height="22" rx="10" fill={`url(#${uid}-vel)`} stroke={`url(#${uid}-gld5)`} strokeWidth="2.2" />
+      {/* Gilded apron with pearl garland & ruby centerpiece */}
+      <path d="M18,112 L142,112 L138,128 Q80,136 22,128 Z" fill={`url(#${uid}-gld5)`} stroke="#7d5210" strokeWidth="1.5" />
+      <path d="M30,120 Q80,130 130,120" fill="none" stroke="#fff7d4" strokeWidth="2.4" strokeDasharray="1 6" strokeLinecap="round" />
+      <circle cx="80" cy="122" r="4.5" fill="#e54877" stroke="#fff7c8" strokeWidth="1.2" />
     </g>
   )
 }

@@ -762,6 +762,56 @@ export async function drawDollhouseGacha(
   )
 }
 
+export const PLAYGROUND_PLAY_COST = 20
+export const PLAYGROUND_PLAY_DURATION_SECONDS = 30
+
+export function isPlayablePlayground(item?: DollhouseItem): boolean {
+  return Boolean(item && item.familyId === 'playground')
+}
+
+export async function playPlaygroundFacility(
+  itemId: string,
+  requestId: string = crypto.randomUUID()
+) {
+  const item = dollhouseItemById(itemId)
+  if (!item) throw new Error('ITEM_NOT_FOUND')
+  if (!isPlayablePlayground(item)) throw new Error('NOT_PLAYABLE_FACILITY')
+
+  return db.transaction(
+    'rw',
+    [db.dollhouseInventory, db.candyWallet, db.candyTransactions],
+    async () => {
+      const owned = await db.dollhouseInventory.get(itemId)
+      if (!owned || owned.ownedCount <= 0) throw new Error('ITEM_NOT_OWNED')
+
+      const txId = `dollhouse-playground-play:${requestId}`
+      const existingTx = await db.candyTransactions.get(txId)
+      if (existingTx) {
+        const wallet = await db.candyWallet.get('primary')
+        return {
+          item,
+          cost: 0,
+          durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS,
+          balance: wallet?.balance ?? existingTx.balanceAfter
+        }
+      }
+
+      const tx = await spendCandyInTransaction(
+        txId,
+        itemId,
+        PLAYGROUND_PLAY_COST,
+        'dollhouse-playground-play'
+      )
+      return {
+        item,
+        cost: PLAYGROUND_PLAY_COST,
+        durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS,
+        balance: tx.balanceAfter
+      }
+    }
+  )
+}
+
 export async function setDollhouseWeather(weather: DollhouseWeatherMode) {
   return db.transaction('rw', [db.dollhouseState], async () => {
     const state = await ensureStateInTransaction()

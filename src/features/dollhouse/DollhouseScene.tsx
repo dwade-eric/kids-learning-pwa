@@ -284,17 +284,6 @@ function BathroomScene({
         <polygon points="598,324 740,324 845,620 475,620" fill="url(#bath-sun)" pointerEvents="none" />
       </g>
 
-      {/* Oval illuminated vanity mirror & warm wall sconces */}
-      <g transform="translate(375 232)">
-        <ellipse cx="0" cy="0" rx="58" ry="74" fill="#dff4fb" stroke="#e4c27a" strokeWidth="7" />
-        <path d="M-28 -36 L14 20" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" opacity="0.58" />
-        <path d="M-8 -44 L22 -4" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" opacity="0.45" />
-        <circle cx="-82" cy="-14" r="10" fill="#fff6cf" stroke="#d8b468" strokeWidth="2" />
-        <circle cx="82" cy="-14" r="10" fill="#fff6cf" stroke="#d8b468" strokeWidth="2" />
-        <circle cx="-82" cy="-14" r="22" fill="#ffeaa3" opacity="0.26" />
-        <circle cx="82" cy="-14" r="22" fill="#ffeaa3" opacity="0.26" />
-      </g>
-
       {/* Delicate floating soap bubbles */}
       <g fill="#ffffff" stroke="#a8dce8" strokeWidth="1.5" opacity="0.6" pointerEvents="none">
         <circle cx="520" cy="182" r="9" />

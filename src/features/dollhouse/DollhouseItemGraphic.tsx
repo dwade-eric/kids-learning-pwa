@@ -1,7 +1,10 @@
 import type { DollhouseItem } from './catalog'
+import { renderBathroomGraphic } from './graphics/bathroom'
 import { renderDecorOrGardenGraphic } from './graphics/decorAndGarden'
 import { renderFlowerGraphic } from './graphics/flowers'
 import { renderFurnitureOrFacilityGraphic } from './graphics/furniture'
+import { renderGardenFacilityGraphic } from './graphics/gardenFacilities'
+import { renderLivingDecorGraphic } from './graphics/livingDecor'
 import { renderTreeOrPlantGraphic } from './graphics/trees'
 
 interface DollhouseItemGraphicProps {
@@ -27,6 +30,12 @@ export function DollhouseItemSvgContent({
   const isLegendary = tier >= 5
 
   const renderArtwork = () => {
+    const bath = renderBathroomGraphic(item, isNight)
+    if (bath) return bath
+    const living = renderLivingDecorGraphic(item, isNight)
+    if (living) return living
+    const gardenFac = renderGardenFacilityGraphic(item, isNight)
+    if (gardenFac) return gardenFac
     const custom = renderDecorOrGardenGraphic(item, isNight)
     if (custom) return custom
     if (template === 'flower') return renderFlowerGraphic(item)

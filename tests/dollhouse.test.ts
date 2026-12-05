@@ -11,12 +11,15 @@ import {
 } from '../src/features/dollhouse/catalog'
 import { SCENE_SLOTS } from '../src/features/dollhouse/scenes'
 import {
+  PLAYGROUND_PLAY_COST,
+  PLAYGROUND_PLAY_DURATION_SECONDS,
   buyDollhouseItem,
   exchangeCandyForDiamonds,
   expandStorageBox,
   loadDollhouseState,
   placeDollhouseItem,
   placeFreeDollhouseItem,
+  playPlaygroundFacility,
   removeDollhousePlacement,
   sellDollhouseItem,
   setDollhouseWeather,
@@ -29,11 +32,17 @@ describe('dollhouse catalog & core gameplay service', () => {
     await clearAllLocalData()
   })
 
-  it('defines 133 families and 445 variants with 11 released families and 4 playground tiers', () => {
-    expect(DOLLHOUSE_FAMILIES).toHaveLength(133)
-    expect(DOLLHOUSE_ITEMS).toHaveLength(445)
-    expect(DOLLHOUSE_FAMILIES.filter((f) => f.released)).toHaveLength(11)
+  it('defines 136 families and 473 variants with 23 released families and 4 playground tiers', () => {
+    expect(DOLLHOUSE_FAMILIES).toHaveLength(136)
+    expect(DOLLHOUSE_ITEMS).toHaveLength(473)
+    expect(DOLLHOUSE_FAMILIES.filter((f) => f.released)).toHaveLength(23)
     expect(DOLLHOUSE_ITEMS.filter((i) => i.gachaOnly)).toHaveLength(11)
+
+    for (const id of ['wall-mirror', 'bathtub', 'bath-cabinet', 'toilet', 'sink', 'shower', 'curtain', 'rug', 'tv-stand', 'sandbox', 'hammock-tent', 'water-feature']) {
+      const fam = DOLLHOUSE_FAMILIES.find((f) => f.id === id)!
+      expect(fam.released).toBe(true)
+      expect(fam.variantIds).toHaveLength(5)
+    }
 
     const playground = DOLLHOUSE_FAMILIES.find((f) => f.id === 'playground')!
     expect(playground.variantIds.map((id) => dollhouseItemById(id)?.name)).toEqual([
@@ -79,6 +88,7 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(dollhouseResalePrice(6)).toBe(2)
     expect(dollhouseResalePrice(14)).toBe(4)
 
+    expect(GACHA_CONFIG.tierWeights.map((w) => w.weight)).toEqual([0.50, 0.25, 0.15, 0.08, 0.02])
     const weightSum = GACHA_CONFIG.tierWeights.reduce((sum, w) => sum + w.weight, 0)
     expect(weightSum).toBeCloseTo(1, 6)
   })
@@ -188,5 +198,30 @@ describe('dollhouse catalog & core gameplay service', () => {
     const updatedPlacements = (await loadDollhouseState()).placements
     expect(updatedPlacements.filter((p) => p.sceneId === 'bathroom')).toHaveLength(1)
     expect(updatedPlacements.filter((p) => p.sceneId === 'balcony')).toHaveLength(1)
+  })
+
+  it('charges 20 candies to play an owned playground facility for 30 seconds', async () => {
+    await db.candyWallet.put({ id: 'primary', balance: 500, updatedAt: Date.now() })
+    await expect(playPlaygroundFacility('playground-v1')).rejects.toThrow('ITEM_NOT_OWNED')
+    await expect(playPlaygroundFacility('bed-v1')).rejects.toThrow('NOT_PLAYABLE_FACILITY')
+
+    await exchangeCandyForDiamonds(5, 'ex-pg')
+    await buyDollhouseItem('playground-v1')
+    const before = (await db.candyWallet.get('primary'))!.balance
+    const res = await playPlaygroundFacility('playground-v1', 'play-req-1')
+    expect(res.cost).toBe(PLAYGROUND_PLAY_COST)
+    expect(res.cost).toBe(20)
+    expect(res.durationSeconds).toBe(PLAYGROUND_PLAY_DURATION_SECONDS)
+    expect(res.durationSeconds).toBe(30)
+    expect(res.balance).toBe(before - 20)
+
+    // Idempotent duplicate requestId does not charge twice
+    const dup = await playPlaygroundFacility('playground-v1', 'play-req-1')
+    expect(dup.cost).toBe(0)
+    expect((await db.candyWallet.get('primary'))!.balance).toBe(before - 20)
+
+    // Rejects when candy balance < 20
+    await db.candyWallet.put({ id: 'primary', balance: 10, updatedAt: Date.now() })
+    await expect(playPlaygroundFacility('playground-v1', 'play-req-2')).rejects.toThrow('INSUFFICIENT_CANDY')
   })
 })

@@ -11,6 +11,350 @@ export function renderDecorOrGardenGraphic(item: DollhouseItem, isNight: boolean
   const uid = `dhf-${item.id}`
   const wood = tier === 1 ? '#c68f60' : tier === 2 ? '#b87c4f' : tier === 3 ? '#dfbf9b' : GOLD
 
+  // --- 0. WALL MIRROR (T1-T5 distinct materials, lace borders & luxury silhouettes) ---
+  if (familyId === 'wall-mirror') {
+    const mirrorStroke = '#7a5c4a'
+
+    // T1: 原木圆镜 — Natural oak circular wood mirror with hanging cotton cord & wall peg
+    if (tier === 1) {
+      return (
+        <g>
+          <defs>
+            <linearGradient id={`${uid}-wood`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#e6c096" />
+              <stop offset="55%" stopColor="#c79565" />
+              <stop offset="100%" stopColor="#9e6d42" />
+            </linearGradient>
+            <linearGradient id={`${uid}-glass`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#f2fbff" />
+              <stop offset="52%" stopColor="#cde9f7" />
+              <stop offset="100%" stopColor="#a7d4ec" />
+            </linearGradient>
+          </defs>
+          {/* Soft wall shadow */}
+          <circle cx="83" cy="94" r="46" fill="rgba(78,52,34,0.16)" />
+          {/* Hanging cord & wooden wall peg */}
+          <path d="M52,58 L80,22 L108,58" fill="none" stroke="#b9936c" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="80" cy="21" r="6" fill="#c79565" stroke={mirrorStroke} strokeWidth="1.5" />
+          <circle cx="78.5" cy="19.5" r="2" fill="#f0d2b0" />
+          {/* Outer wooden frame */}
+          <circle cx="80" cy="90" r="46" fill={`url(#${uid}-wood)`} stroke={mirrorStroke} strokeWidth="1.8" />
+          {/* Inner bevel ring */}
+          <circle cx="80" cy="90" r="39" fill="none" stroke="#8a5c36" strokeWidth="1.4" opacity="0.65" />
+          <path d="M46,72 A39,39 0 0 1 92,53" fill="none" stroke="#f7dfc2" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+          {/* Subtle wood grain marks */}
+          <path d="M40,98 Q43,104 46,108 M116,74 Q118,80 119,86" fill="none" stroke="#8a5c36" strokeWidth="1.2" opacity="0.45" />
+          {/* Mirror glass */}
+          <circle cx="80" cy="90" r="36.5" fill={`url(#${uid}-glass)`} stroke={mirrorStroke} strokeWidth="1.3" />
+          {/* Diagonal window reflection streaks */}
+          <path d="M58,68 L74,114" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" opacity="0.52" />
+          <path d="M74,62 L85,96" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.45" />
+          <circle cx="96" cy="74" r="3.5" fill="#ffffff" opacity="0.7" />
+        </g>
+      )
+    }
+
+    // T2: 奶油贝壳镜 — Cream glazed ceramic oval mirror with scalloped shell lace & pastel pearls
+    if (tier === 2) {
+      const scallops = Array.from({ length: 16 }, (_, i) => {
+        const angle = (i * Math.PI * 2) / 16
+        return {
+          x: 80 + Math.cos(angle) * 44,
+          y: 84 + Math.sin(angle) * 53
+        }
+      })
+      return (
+        <g>
+          <defs>
+            <linearGradient id={`${uid}-cream`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fffdf9" />
+              <stop offset="55%" stopColor="#f9eee4" />
+              <stop offset="100%" stopColor="#e7d1be" />
+            </linearGradient>
+            <linearGradient id={`${uid}-glass2`} x1="0" y1="0" x2="0.8" y2="1">
+              <stop offset="0%" stopColor="#fff8fc" />
+              <stop offset="48%" stopColor="#dcf2fc" />
+              <stop offset="100%" stopColor="#bfe2f5" />
+            </linearGradient>
+          </defs>
+          {/* Soft shadow */}
+          <ellipse cx="83" cy="88" rx="49" ry="59" fill="rgba(96,68,54,0.16)" />
+          {/* Scalloped ceramic lace border */}
+          {scallops.map((pt, i) => (
+            <circle
+              key={i}
+              cx={pt.x}
+              cy={pt.y}
+              r="9.5"
+              fill={i % 2 === 0 ? '#fffaf4' : '#fde8ef'}
+              stroke={mirrorStroke}
+              strokeWidth="1.35"
+            />
+          ))}
+          {/* Main cream ceramic oval body */}
+          <ellipse cx="80" cy="84" rx="44" ry="53" fill={`url(#${uid}-cream)`} stroke={mirrorStroke} strokeWidth="1.6" />
+          {/* Inner pastel pearl bead ring */}
+          {scallops.map((pt, i) => {
+            const angle = (i * Math.PI * 2) / 16
+            return (
+              <circle
+                key={`p-${i}`}
+                cx={80 + Math.cos(angle) * 39}
+                cy={84 + Math.sin(angle) * 48}
+                r="2.6"
+                fill={i % 2 === 0 ? '#f6b8cb' : '#bfe3d8'}
+                stroke="#ffffff"
+                strokeWidth="0.8"
+              />
+            )
+          })}
+          {/* Mirror glass */}
+          <ellipse cx="80" cy="84" rx="34" ry="43" fill={`url(#${uid}-glass2)`} stroke="#c89e89" strokeWidth="1.4" />
+          <path d="M58,56 L92,106" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" opacity="0.54" />
+          <path d="M74,48 L98,84" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" opacity="0.46" />
+          {/* Top & bottom scallop shell ornaments */}
+          <path d="M68,26 Q80,14 92,26 Q86,34 80,34 Q74,34 68,26 Z" fill="#f7c1d2" stroke={mirrorStroke} strokeWidth="1.4" />
+          <path d="M74,27 L80,19 L86,27" fill="none" stroke="#ffffff" strokeWidth="1.4" opacity="0.85" />
+          <circle cx="80" cy="31" r="3" fill="#fffdf8" stroke="#d49aa9" strokeWidth="1" />
+          <path d="M70,138 Q80,150 90,138 Q84,132 80,132 Q76,132 70,138 Z" fill="#f7c1d2" stroke={mirrorStroke} strokeWidth="1.3" />
+        </g>
+      )
+    }
+
+    // T3: 雕花蕾丝镜 — Rose-gold arched mirror with delicate filigree lace trim, floral bow & twin pearl sconces
+    if (tier === 3) {
+      const lacePts = [
+        [36, 126], [34, 110], [34, 94], [34, 78], [36, 62], [44, 46], [58, 34],
+        [102, 34], [116, 46], [124, 62], [126, 78], [126, 94], [126, 110], [124, 126]
+      ]
+      return (
+        <g>
+          <defs>
+            <linearGradient id={`${uid}-rgold`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fde3d8" />
+              <stop offset="48%" stopColor="#e4a99d" />
+              <stop offset="100%" stopColor="#b9766b" />
+            </linearGradient>
+            <linearGradient id={`${uid}-glass3`} x1="0" y1="0" x2="0.8" y2="1">
+              <stop offset="0%" stopColor="#fff7fb" />
+              <stop offset="45%" stopColor="#e4f3ff" />
+              <stop offset="100%" stopColor="#d3dcf8" />
+            </linearGradient>
+          </defs>
+          {/* Wall shadow */}
+          <path d="M39,136 V74 A44,44 0 0 1 127,74 V136 Z" fill="rgba(92,52,64,0.18)" />
+          {/* Delicate lace scallop loops around arch */}
+          {lacePts.map(([lx, ly], idx) => (
+            <circle key={idx} cx={lx} cy={ly} r="6.5" fill="#fff3f7" stroke="#c98882" strokeWidth="1.3" />
+          ))}
+          {/* Outer rose-gold arched frame */}
+          <path
+            d="M36,134 V72 A44,44 0 0 1 124,72 V134 Q80,142 36,134 Z"
+            fill={`url(#${uid}-rgold)`}
+            stroke={mirrorStroke}
+            strokeWidth="1.7"
+          />
+          {/* Inner cream lace inlay */}
+          <path
+            d="M42,128 V73 A38,38 0 0 1 118,73 V128 Q80,134 42,128 Z"
+            fill="none"
+            stroke="#fff4f7"
+            strokeWidth="2.4"
+            strokeDasharray="4 3"
+          />
+          {/* Mirror glass */}
+          <path
+            d="M46,125 V73 A34,34 0 0 1 114,73 V125 Q80,130 46,125 Z"
+            fill={`url(#${uid}-glass3)`}
+            stroke="#a86d64"
+            strokeWidth="1.4"
+          />
+          {/* Soft reflections */}
+          <path d="M56,60 L92,112" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" opacity="0.56" />
+          <path d="M74,50 L102,90" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.48" />
+          {/* Top ribbon bow & rosebud crest */}
+          <path d="M80,27 C66,14 52,20 58,31 C64,37 74,34 80,29 C86,34 96,37 102,31 C108,20 94,14 80,27 Z" fill="#f497b2" stroke={mirrorStroke} strokeWidth="1.4" />
+          <circle cx="80" cy="28" r="5" fill="#ffd9e6" stroke={mirrorStroke} strokeWidth="1.3" />
+          <path d="M74,32 L68,42 M86,32 L92,42" stroke="#e07494" strokeWidth="2.2" strokeLinecap="round" />
+          {/* Bottom carved shelf lip */}
+          <rect x="30" y="132" width="100" height="8" rx="4" fill={`url(#${uid}-rgold)`} stroke={mirrorStroke} strokeWidth="1.5" />
+          {/* Twin warm pearl sconce lights */}
+          {[22, 138].map((sx, idx) => (
+            <g key={idx}>
+              {isNight && <circle cx={sx} cy="86" r="15" fill="#ffeaa3" opacity="0.48" />}
+              <line x1={idx === 0 ? 34 : 126} y1="86" x2={sx} y2="86" stroke="#c98882" strokeWidth="2.2" />
+              <circle cx={sx} cy="86" r="6.5" fill="#fff7d6" stroke="#b9766b" strokeWidth="1.4" />
+            </g>
+          ))}
+        </g>
+      )
+    }
+
+    // T4: 巴洛克金箔镜 — Royal gilded baroque gold frame with acanthus scroll filigree, jeweled crown & corner gems
+    if (tier === 4) {
+      return (
+        <g>
+          <defs>
+            <linearGradient id={`${uid}-gold4`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fff4b8" />
+              <stop offset="35%" stopColor="#f4c95d" />
+              <stop offset="72%" stopColor="#d59929" />
+              <stop offset="100%" stopColor="#9c6914" />
+            </linearGradient>
+            <linearGradient id={`${uid}-glass4`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fffdf4" />
+              <stop offset="42%" stopColor="#dff1ff" />
+              <stop offset="100%" stopColor="#c7daf8" />
+            </linearGradient>
+          </defs>
+          {/* Wall shadow */}
+          <path d="M36,136 C24,104 24,68 38,44 Q80,22 122,44 C136,68 136,104 124,136 Q80,152 36,136 Z" fill="rgba(96,62,16,0.22)" />
+          {/* Outer baroque acanthus scroll wings */}
+          <path
+            d="M32,130 C18,116 18,96 28,86 C16,74 20,50 36,42 C46,32 62,28 80,28 C98,28 114,32 124,42 C140,50 144,74 132,86 C142,96 142,116 128,130 C114,144 96,148 80,148 C64,148 46,144 32,130 Z"
+            fill={`url(#${uid}-gold4)`}
+            stroke="#7d5210"
+            strokeWidth="1.7"
+          />
+          {/* Carved baroque inner filigree scroll lines */}
+          <path
+            d="M34,62 Q24,72 34,82 M126,62 Q136,72 126,82 M36,112 Q26,120 38,128 M124,112 Q134,120 122,128"
+            fill="none"
+            stroke="#fff4c4"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          {/* Inner beveled royal gold frame */}
+          <path
+            d="M42,126 C36,104 36,72 44,52 Q80,38 116,52 C124,72 124,104 118,126 Q80,138 42,126 Z"
+            fill="#b67e1c"
+            stroke="#7d5210"
+            strokeWidth="1.4"
+          />
+          {/* Mirror glass */}
+          <path
+            d="M47,122 C42,102 42,74 49,56 Q80,44 111,56 C118,74 118,102 113,122 Q80,132 47,122 Z"
+            fill={`url(#${uid}-glass4)`}
+            stroke="#fff1b0"
+            strokeWidth="1.6"
+          />
+          {/* Luminous mirror gleam */}
+          <path d="M56,64 L96,116" stroke="#ffffff" strokeWidth="11" strokeLinecap="round" opacity="0.58" />
+          <path d="M74,54 L104,94" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" opacity="0.52" />
+          {/* Royal jeweled crown at top */}
+          <path
+            d="M58,34 L62,16 L72,25 L80,12 L88,25 L98,16 L102,34 Z"
+            fill={`url(#${uid}-gold4)`}
+            stroke="#7d5210"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <circle cx="80" cy="25" r="4" fill="#e54877" stroke="#fff3c4" strokeWidth="1.2" />
+          <circle cx="67" cy="27" r="2.6" fill="#5da8f0" stroke="#fff3c4" strokeWidth="1" />
+          <circle cx="93" cy="27" r="2.6" fill="#5da8f0" stroke="#fff3c4" strokeWidth="1" />
+          {/* Corner ruby gems & bottom floral medallion */}
+          {[[38, 48], [122, 48], [38, 126], [122, 126]].map(([gx, gy], i) => (
+            <circle key={i} cx={gx} cy={gy} r="3.6" fill="#e54877" stroke="#fff4c4" strokeWidth="1.2" />
+          ))}
+          <ellipse cx="80" cy="142" rx="10" ry="6" fill="#e54877" stroke="#fff4c4" strokeWidth="1.4" />
+        </g>
+      )
+    }
+
+    // T5: 星月水晶魔镜 — Enchanted celestial crystal & silver-gold mirror with stained-glass lace wings, crescent moon & aurora glass
+    return (
+      <g>
+        <defs>
+          <linearGradient id={`${uid}-crystal5`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="28%" stopColor="#d8f0ff" />
+            <stop offset="62%" stopColor="#e9d2ff" />
+            <stop offset="100%" stopColor="#ffd7eb" />
+          </linearGradient>
+          <linearGradient id={`${uid}-aurora5`} x1="0" y1="0" x2="0.6" y2="1">
+            <stop offset="0%" stopColor="#e5f7ff" />
+            <stop offset="38%" stopColor="#d6d8ff" />
+            <stop offset="72%" stopColor="#f7d4f4" />
+            <stop offset="100%" stopColor="#fff2cf" />
+          </linearGradient>
+          <linearGradient id={`${uid}-gold5`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#fff8cc" />
+            <stop offset="50%" stopColor="#f5c95e" />
+            <stop offset="100%" stopColor="#c98c24" />
+          </linearGradient>
+        </defs>
+        {/* Enchanted celestial halo glow */}
+        <ellipse cx="80" cy="86" rx="64" ry="66" fill="#e8d6ff" opacity={isNight ? 0.34 : 0.2} />
+        {/* Translucent stained-glass crystal lace wings on left & right */}
+        <path
+          d="M38,66 C14,54 8,74 22,86 C10,98 18,118 38,112 Z"
+          fill={`url(#${uid}-crystal5)`}
+          stroke="#9c7cc4"
+          strokeWidth="1.5"
+          opacity="0.92"
+        />
+        <path
+          d="M122,66 C146,54 152,74 138,86 C150,98 142,118 122,112 Z"
+          fill={`url(#${uid}-crystal5)`}
+          stroke="#9c7cc4"
+          strokeWidth="1.5"
+          opacity="0.92"
+        />
+        {/* Wing crystal facet lines */}
+        <path d="M22,86 L36,86 M124,86 L138,86 M24,70 L36,78 M136,70 L124,78" stroke="#ffffff" strokeWidth="1.4" opacity="0.85" />
+        {/* Outer faceted diamond-cut crystal frame */}
+        <polygon
+          points="80,26 116,44 128,86 114,130 80,148 46,130 32,86 44,44"
+          fill={`url(#${uid}-crystal5)`}
+          stroke="#7f62b0"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+        {/* Golden celestial trim ring */}
+        <polygon
+          points="80,33 110,49 120,86 108,124 80,140 52,124 40,86 50,49"
+          fill="none"
+          stroke={`url(#${uid}-gold5)`}
+          strokeWidth="3.2"
+          strokeLinejoin="round"
+        />
+        {/* Aurora magic mirror glass */}
+        <polygon
+          points="80,38 106,52 115,86 104,120 80,134 56,120 45,86 54,52"
+          fill={`url(#${uid}-aurora5)`}
+          stroke="#987bc7"
+          strokeWidth="1.3"
+        />
+        {/* Shimmering starlight reflection inside mirror */}
+        <path d="M56,64 L96,114" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" opacity="0.56" />
+        <path d="M74,52 L104,90" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.52" />
+        <path d="M90,74 L92,80 L98,82 L92,84 L90,90 L88,84 L82,82 L88,80 Z" fill="#ffffff" opacity="0.92" />
+        <circle cx="64" cy="104" r="2.6" fill="#ffffff" opacity="0.88" />
+        <circle cx="72" cy="112" r="1.8" fill="#fff4b8" opacity="0.9" />
+        {/* Top floating golden crescent moon & star crest */}
+        <path
+          d="M84,8 A14,14 0 1 0 84,32 A10.5,10.5 0 1 1 84,8 Z"
+          fill={`url(#${uid}-gold5)`}
+          stroke="#8a5e18"
+          strokeWidth="1.4"
+        />
+        <path d="M88,14 L90,19 L95,21 L90,23 L88,28 L86,23 L81,21 L86,19 Z" fill="#fff8cc" stroke="#b8821c" strokeWidth="1" />
+        {/* Bottom dangling teardrop crystal pendant */}
+        <polygon points="80,142 86,151 80,157 74,151" fill="#a8e4ff" stroke="#6f5aa8" strokeWidth="1.3" />
+        {/* Vertex diamond gems */}
+        {[[44, 44], [116, 44], [46, 130], [114, 130]].map(([vx, vy], i) => (
+          <polygon
+            key={i}
+            points={`${vx},${vy - 5} ${vx + 4},${vy} ${vx},${vy + 5} ${vx - 4},${vy}`}
+            fill={i % 2 === 0 ? '#7fd6ff' : '#ff9fd0'}
+            stroke="#ffffff"
+            strokeWidth="1"
+          />
+        ))}
+      </g>
+    )
+  }
+
   // --- 1. HANGING DECOR (mobile, wind-chime, garland) ---
   if (familyId === 'hanging-mobile') {
     return (

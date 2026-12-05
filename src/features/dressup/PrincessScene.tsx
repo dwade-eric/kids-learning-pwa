@@ -171,10 +171,14 @@ const ACCESSORY_SLOTS: (keyof AvatarAppearance['equipped'])[] = ['necklace', 'gl
 
 export default function PrincessScene({
   appearance,
-  waveKey
+  waveKey,
+  embedMode = false,
+  legBend = 'none'
 }: {
   appearance: AvatarAppearance
   waveKey: number
+  embedMode?: boolean
+  legBend?: 'none' | 'right' | 'left' | 'sit'
 }) {
   const hairItemId = appearance.equipped.hair
   const capeItemId = appearance.equipped.cape
@@ -262,6 +266,167 @@ export default function PrincessScene({
   useEffect(() => {
     void loadAssets()
   }, [loadAssets])
+
+  if (embedMode) {
+    const renderLayers = () => (
+      <div className="anime-princess-canvas princess-embed-canvas">
+        {capeItemId && (
+          <CapeGraphic
+            itemId={capeItemId}
+            layer="back"
+            className="anime-princess-art cape-scene-layer"
+            style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.capeBack, pointerEvents: 'none' }}
+          />
+        )}
+        <img
+          className="anime-princess-art"
+          style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.base }}
+          src={baseCutout}
+          alt="公主立绘"
+        />
+        {hairItemId && hairLayers.back && (
+          <img
+            key={`hair-back:${hairItemId}`}
+            className="anime-princess-art diff-overlay"
+            style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.hairBack }}
+            src={hairLayers.back}
+            alt=""
+            aria-hidden="true"
+          />
+        )}
+        {bodyItems.map(({ slot, itemId }) => {
+          const src = bodyLayers[`${slot}:${itemId}`]
+          if (!src) return null
+          const zIndex = slot === 'shoes'
+            ? SCENE_LAYER_Z_INDEX.shoes
+            : slot === 'top' ? SCENE_LAYER_Z_INDEX.top : SCENE_LAYER_Z_INDEX.dress
+          return (
+            <img
+              key={`${slot}:${itemId}`}
+              className="anime-princess-art diff-overlay"
+              style={{ ...gridCell, zIndex }}
+              src={src}
+              alt=""
+              aria-hidden="true"
+            />
+          )
+        })}
+        {capeItemId && (
+          <CapeGraphic
+            itemId={capeItemId}
+            layer="front"
+            className="anime-princess-art cape-scene-layer"
+            style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.capeFront, pointerEvents: 'none' }}
+          />
+        )}
+        {bodyItems.map(({ slot, itemId }) => getLuxuryOutfit(itemId) && (
+          <LuxuryOutfitEffect
+            key={`effect:${slot}:${itemId}`}
+            itemId={itemId}
+            className="anime-princess-art"
+            style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.luxuryEffect }}
+          />
+        ))}
+        {hairItemId && hairLayers.front && (
+          <img
+            key={`hair-front:${hairItemId}`}
+            className="anime-princess-art diff-overlay"
+            style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.hairFront }}
+            src={hairLayers.front}
+            alt=""
+            aria-hidden="true"
+          />
+        )}
+        {accessoryItems.map(({ slot, itemId }) => {
+          const src = accessorySprites[`${slot}:${itemId}`]
+          const anchor = getAccessoryAnchor(slot, itemId)
+          const animated = Boolean(ANIMATED_EQUIPMENT_ASSETS[itemId])
+          const item = equipmentById(itemId)
+          const zIndex = SCENE_LAYER_Z_INDEX[slot as keyof typeof SCENE_LAYER_Z_INDEX] ?? 20
+          if (!anchor || !item) return null
+          if (!src && (slot === 'hat' || slot === 'glasses')) {
+            return (
+              <EquipmentGraphic
+                key={`${slot}:${itemId}`}
+                item={item}
+                className="scene-equipment-graphic"
+                style={{
+                  position: 'absolute',
+                  top: anchor.top,
+                  left: anchor.left,
+                  width: anchor.width,
+                  height: 'auto',
+                  transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
+                  zIndex,
+                  pointerEvents: 'none'
+                }}
+              />
+            )
+          }
+          if (!src) return null
+          return (
+            <img
+              key={`${slot}:${itemId}`}
+              className={`accessory-sprite ${animated ? 'animated-static-fallback' : ''}`}
+              style={{
+                position: 'absolute',
+                top: anchor.top,
+                left: anchor.left,
+                width: anchor.width,
+                height: 'auto',
+                transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
+                zIndex,
+                pointerEvents: 'none'
+              } as CSSProperties}
+              src={src}
+              alt=""
+              aria-hidden="true"
+            />
+          )
+        })}
+        {accessoryItems.map(({ slot, itemId }) => {
+          const src = ANIMATED_EQUIPMENT_ASSETS[itemId]
+          const anchor = getAccessoryAnchor(slot, itemId)
+          const zIndex = (SCENE_LAYER_Z_INDEX[slot as keyof typeof SCENE_LAYER_Z_INDEX] ?? 20) + 1
+          if (!src || !anchor) return null
+          return (
+            <img
+              key={`animated:${slot}:${itemId}`}
+              className="accessory-sprite animated-equipment-sprite"
+              style={{
+                position: 'absolute',
+                top: anchor.top,
+                left: anchor.left,
+                width: anchor.width,
+                height: 'auto',
+                transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
+                zIndex,
+                pointerEvents: 'none'
+              } as CSSProperties}
+              src={src}
+              alt=""
+              aria-hidden="true"
+            />
+          )
+        })}
+      </div>
+    )
+
+    if (legBend !== 'none') {
+      return (
+        <div className={`princess-embed-root princess-pose-${legBend}`} aria-label="正在玩耍的变装公主">
+          <div className="princess-embed-lower">{renderLayers()}</div>
+          <div className="princess-embed-upper">{renderLayers()}</div>
+        </div>
+      )
+    }
+
+    return (
+      <div className="princess-embed-root" aria-label="正在玩耍的变装公主">
+        {renderLayers()}
+      </div>
+    )
+  }
 
   return (
     <div
