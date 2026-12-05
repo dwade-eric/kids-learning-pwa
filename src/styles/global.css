@@ -2568,3 +2568,38 @@ html.reduce-motion .animated-static-fallback { display: block; }
   85%  { left: 82%; top: 54%; transform: rotate(16deg); }
   100% { left: 18%; top: 22%; transform: rotate(0deg); }
 }
+
+/* === Direct Visual Gacha Machine Modal === */
+.gacha-direct-modal {
+  width: min(440px, 94vw);
+  padding: 20px 24px 26px;
+}
+.gacha-direct-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.gacha-direct-diamonds {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid #b5e0ff;
+  background: #edf8ff;
+  color: #1c6ea8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+.gacha-single-btn {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 54px;
+  font-size: 1.05rem;
+}
+.gacha-reveal-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}

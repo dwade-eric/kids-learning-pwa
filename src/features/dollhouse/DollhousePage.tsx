@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
-  ArrowRightLeft,
   Award,
   Bath,
   Box,
@@ -22,7 +21,6 @@ import {
   Sun,
   Sunset,
   Tags,
-  Ticket,
   Trash2,
   Trees,
   X,
@@ -31,7 +29,6 @@ import {
 } from 'lucide-react'
 import type {
   AvatarAppearance,
-  DollhouseGachaMode,
   DollhouseInventoryRow,
   DollhousePlacement,
   DollhouseState,
@@ -42,7 +39,6 @@ import {
   DIAMOND_CANDY_RATE,
   DOLLHOUSE_FAMILIES,
   DOLLHOUSE_LEVELS,
-  GACHA_CONFIG,
   GROUP_LABELS,
   MOUNT_LABELS,
   STORAGE_EXPANSION_COSTS,
@@ -89,14 +85,13 @@ import {
   updateDollhousePlacementTransform
 } from './service'
 
-type DrawerTab = 'storage' | 'shop' | 'gacha' | 'level'
+type DrawerTab = 'storage' | 'shop' | 'level'
 
 type ConfirmAction =
   | { kind: 'buy'; item: DollhouseItem }
   | { kind: 'sell'; item: DollhouseItem }
   | { kind: 'unlock-slot'; slot: SceneSlot; useTicket: boolean; cost: number }
   | { kind: 'expand-storage'; cost: number; nextCapacity: number }
-  | { kind: 'gacha'; mode: DollhouseGachaMode; cost: number }
   | { kind: 'play-playground'; item: DollhouseItem }
 
 const GROUPS: DollhouseGroup[] = ['furniture', 'decor', 'plants', 'garden-facility']
@@ -117,8 +112,6 @@ export default function DollhousePage() {
   const [placements, setPlacements] = useState<DollhousePlacement[]>([])
   const [balance, setBalance] = useState(0)
   const [storageUsed, setStorageUsed] = useState(0)
-  const [todayPaidGachaCount, setTodayPaidGachaCount] = useState(0)
-  const [dailyGachaLimit, setDailyGachaLimit] = useState<number>(GACHA_CONFIG.defaultDailyPaidLimit)
 
   const [showSlots, setShowSlots] = useState(false)
   const [drawerTab, setDrawerTab] = useState<DrawerTab | null>(null)
@@ -131,7 +124,7 @@ export default function DollhousePage() {
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>()
   const [exchangeOpen, setExchangeOpen] = useState(false)
   const [exchangeAmount, setExchangeAmount] = useState('2')
-  const [gachaResults, setGachaResults] = useState<GachaRollOutcome[]>()
+  const [gachaOpen, setGachaOpen] = useState(false)
   const [activePlayItem, setActivePlayItem] = useState<DollhouseItem>()
   const [avatarAppearance, setAvatarAppearance] = useState<AvatarAppearance>({
     id: 'primary',
@@ -160,8 +153,6 @@ export default function DollhousePage() {
     setPlacements(data.placements)
     setBalance(data.balance)
     setStorageUsed(data.storageUsed)
-    setTodayPaidGachaCount(data.todayPaidGachaCount)
-    setDailyGachaLimit(data.dailyGachaLimit)
     setAvatarAppearance(dressup.appearance)
   }, [])
 
@@ -275,12 +266,6 @@ export default function DollhousePage() {
         const res = await expandStorageBox()
         notify(`储物箱已扩充至 ${res.newCapacity} 格！`)
       })
-    } else if (action.kind === 'gacha') {
-      void runAction(async () => {
-        const res = await drawDollhouseGacha(action.mode)
-        setGachaResults(res.results)
-        if (res.leveledUp) notify(`太幸运了！玩具屋升级到 Lv.${res.state.level}！`)
-      })
     } else if (action.kind === 'play-playground') {
       void runAction(async () => {
         await playPlaygroundFacility(action.item.id)
@@ -289,6 +274,17 @@ export default function DollhousePage() {
         setActivePlayItem(action.item)
       })
     }
+  }
+
+  const handleDirectGachaDraw = async (): Promise<GachaRollOutcome | undefined> => {
+    if (busy) return undefined
+    let drawn: GachaRollOutcome | undefined
+    await runAction(async () => {
+      const res = await drawDollhouseGacha('single')
+      drawn = res.results[0]
+      if (res.leveledUp) notify(`太幸运了！玩具屋升级到 Lv.${res.state.level}！`)
+    })
+    return drawn
   }
 
   const handleExchangeDiamonds = () => {
@@ -542,11 +538,15 @@ export default function DollhousePage() {
             <span>家具花园商城</span>
           </button>
           <button
-            className={drawerTab === 'gacha' ? 'active' : ''}
-            onClick={() => setDrawerTab((cur) => (cur === 'gacha' ? null : 'gacha'))}
+            className={gachaOpen ? 'active' : ''}
+            onClick={() => {
+              setDrawerTab(null)
+              setSelectedPlacementId(undefined)
+              setGachaOpen(true)
+            }}
           >
             <Gift size={18} />
-            <span>惊喜扭蛋{state.freeGachaTickets > 0 ? ` (${state.freeGachaTickets}券)` : ''}</span>
+            <span>惊喜扭蛋</span>
           </button>
           <button
             className={drawerTab === 'level' ? 'active' : ''}
@@ -567,9 +567,7 @@ export default function DollhousePage() {
                 ? '玩具屋储物箱'
                 : drawerTab === 'shop'
                   ? '家具与花园商城（逐级解锁）'
-                  : drawerTab === 'gacha'
-                    ? '惊喜扭蛋机'
-                    : `成长等级 · Lv.${state.level} ${levelConfig.title}`}
+                  : `成长等级 · Lv.${state.level} ${levelConfig.title}`}
             </h3>
             <button
               className="dollhouse-drawer-close"
@@ -786,7 +784,10 @@ export default function DollhousePage() {
                               {item.gachaOnly ? (
                                 <button
                                   className="variant-action-btn gacha-only"
-                                  onClick={() => setDrawerTab('gacha')}
+                                  onClick={() => {
+                                    setDrawerTab(null)
+                                    setGachaOpen(true)
+                                  }}
                                 >
                                   <Gift size={13} /> 扭蛋限定
                                 </button>
@@ -824,78 +825,6 @@ export default function DollhousePage() {
                     </section>
                   )
                 })}
-              </div>
-            </div>
-          )}
-
-          {drawerTab === 'gacha' && (
-            <div className="dollhouse-drawer-body dollhouse-gacha-panel">
-              <div className="gacha-hero-card">
-                <div>
-                  <span className="eyebrow">钻石专属扭蛋机 · 1 钻石 = {DIAMOND_CANDY_RATE} 糖果</span>
-                  <h4>幸运惊喜扭蛋机</h4>
-                  <p>单次扭蛋仅需 {GACHA_CONFIG.singleDiamondCost} 钻石，扭蛋不受逐级购买限制，有机会直接抽中高级款式！</p>
-                </div>
-                <div className="gacha-wallet-strip">
-                  <span className="gacha-tickets-pill">
-                    <Gem size={16} fill="currentColor" /> 钻石：<strong>{state.diamonds ?? 0}</strong>
-                  </span>
-                  <span className="gacha-tickets-pill">
-                    <Ticket size={16} /> 免费券：<strong>{state.freeGachaTickets}</strong>
-                  </span>
-                  <button className="button compact secondary" onClick={() => setExchangeOpen(true)}>
-                    <ArrowRightLeft size={14} /> 糖果换钻石
-                  </button>
-                </div>
-              </div>
-
-              <div className="gacha-draw-actions">
-                {state.freeGachaTickets > 0 && (
-                  <button
-                    className="button primary"
-                    disabled={busy}
-                    onClick={() => setConfirmAction({ kind: 'gacha', mode: 'ticket', cost: 0 })}
-                  >
-                    <Ticket size={18} /> 使用免费券单抽
-                  </button>
-                )}
-                <button
-                  className="button primary"
-                  disabled={busy}
-                  onClick={() => setConfirmAction({ kind: 'gacha', mode: 'single', cost: GACHA_CONFIG.singleDiamondCost })}
-                >
-                  <Gem size={17} fill="currentColor" /> 单次扭蛋 ({GACHA_CONFIG.singleDiamondCost} 钻石)
-                </button>
-                <button
-                  className="button primary gacha-five-btn"
-                  disabled={busy}
-                  onClick={() => setConfirmAction({ kind: 'gacha', mode: 'five', cost: GACHA_CONFIG.fiveDiamondCost })}
-                >
-                  <Sparkles size={17} /> 五连扭蛋 ({GACHA_CONFIG.fiveDiamondCost} 钻石 · 必出 3★+)
-                </button>
-              </div>
-
-              <div className="gacha-stats-box">
-                <div className="gacha-pity-row">
-                  <span>小保底（5抽必出 3★+）</span>
-                  <strong>{state.gachaPityT3} / {GACHA_CONFIG.pityT3}</strong>
-                </div>
-                <div className="gacha-pity-row">
-                  <span>大保底（15抽必出 4★+）</span>
-                  <strong>{state.gachaPityT4} / {GACHA_CONFIG.pityT4}</strong>
-                </div>
-                <div className="gacha-pity-row">
-                  <span>传说保底（40抽必出 5★）</span>
-                  <strong>{state.gachaPityT5} / {GACHA_CONFIG.pityT5}</strong>
-                </div>
-                <div className="gacha-pity-row">
-                  <span>今日钻石抽奖次数</span>
-                  <strong>{dailyGachaLimit > 0 ? `${todayPaidGachaCount} / ${dailyGachaLimit}` : `${todayPaidGachaCount}（不限）`}</strong>
-                </div>
-              </div>
-
-              <div className="gacha-odds-note">
-                <strong>概率公示：</strong>1★ 50% · 2★ 25% · 3★ 15% · 4★ 8% · 5★ 2%（未拥有款式权重 ×2；重复外观或满堆叠自动按 1/3 价格折算糖果返还）
               </div>
             </div>
           )}
@@ -1003,17 +932,6 @@ export default function DollhousePage() {
                 <p>花费 {confirmAction.cost} 颗糖果，将储物箱扩充至 {confirmAction.nextCapacity} 格。</p>
               </>
             )}
-            {confirmAction.kind === 'gacha' && (
-              <>
-                <Gift size={34} />
-                <h2>{confirmAction.mode === 'five' ? '确认五连扭蛋？' : '确认开启惊喜扭蛋？'}</h2>
-                <p>
-                  {confirmAction.mode === 'ticket'
-                    ? '将消耗 1 张免费扭蛋券，转动扭蛋机随机获得 1 件家具或花园物品。'
-                    : `将花费 ${confirmAction.cost} 颗钻石进行${confirmAction.mode === 'five' ? '五连扭蛋（必出 3★ 及以上）' : '单次扭蛋'}。`}
-                </p>
-              </>
-            )}
             {confirmAction.kind === 'play-playground' && (
               <>
                 <Play size={34} />
@@ -1086,9 +1004,14 @@ export default function DollhousePage() {
         </div>
       )}
 
-      {/* Gacha Result Modal */}
-      {gachaResults && (
-        <GachaModal results={gachaResults} onClose={() => setGachaResults(undefined)} />
+      {/* Direct Visual Gacha Machine Modal */}
+      {gachaOpen && (
+        <GachaModal
+          diamonds={state.diamonds ?? 0}
+          busy={busy}
+          onDrawSingle={handleDirectGachaDraw}
+          onClose={() => setGachaOpen(false)}
+        />
       )}
 
       {/* 30-second Playground Play View with dressed-up Princess */}

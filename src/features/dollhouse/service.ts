@@ -762,7 +762,7 @@ export async function drawDollhouseGacha(
   )
 }
 
-export const PLAYGROUND_PLAY_COST = 20
+export const PLAYGROUND_PLAY_COST = 5
 export const PLAYGROUND_PLAY_DURATION_SECONDS = 30
 
 export function isPlayablePlayground(item?: DollhouseItem): boolean {

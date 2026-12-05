@@ -15,9 +15,9 @@ export default function HomePage() {
   const [gateOpen, setGateOpen] = useState(false)
   const [answer, setAnswer] = useState('')
   const [challenge] = useState(() => {
-    const left = 20 + Math.floor(Math.random() * 40)
-    const right = 10 + Math.floor(Math.random() * 30)
-    return { left, right, expected: left + right }
+    const left = 11 + Math.floor(Math.random() * 89)
+    const right = 11 + Math.floor(Math.random() * 89)
+    return { left, right, expected: left * right }
   })
 
   useEffect(() => {
@@ -116,12 +116,12 @@ export default function HomePage() {
           <div className="modal">
             <LockKeyhole size={36} />
             <h2 id="gate-title">家长验证</h2>
-            <p>{challenge.left} + {challenge.right} = ?</p>
+            <p>{challenge.left} × {challenge.right} = ?</p>
             <input
               autoFocus
               inputMode="numeric"
               value={answer}
-              onChange={(event) => setAnswer(event.target.value.replace(/\D/g, '').slice(0, 3))}
+              onChange={(event) => setAnswer(event.target.value.replace(/\D/g, '').slice(0, 4))}
               onKeyDown={(event) => event.key === 'Enter' && submitGate()}
               aria-label="验证答案"
             />
