@@ -805,7 +805,7 @@ export async function drawDollhouseGacha(
   )
 }
 
-export const PLAYGROUND_PLAY_COST = 5
+export const PLAYGROUND_PLAY_COST = 2
 export const PLAYGROUND_PLAY_DURATION_SECONDS = 20
 
 export type FacilityInteractionKind = 'play' | 'sleep' | 'bath'

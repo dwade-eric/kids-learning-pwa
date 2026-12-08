@@ -214,7 +214,7 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(updatedPlacements.filter((p) => p.sceneId === 'balcony')).toHaveLength(1)
   })
 
-  it('charges 5 candies for 20-second interactions on playground, bed, and bathtub', async () => {
+  it('charges 2 candies for 20-second interactions on playground, bed, and bathtub', async () => {
     await db.candyWallet.put({ id: 'primary', balance: 1_000, updatedAt: Date.now() })
     await expect(playPlaygroundFacility('playground-v1')).rejects.toThrow('ITEM_NOT_OWNED')
     await expect(playPlaygroundFacility('sofa-v1')).rejects.toThrow('NOT_PLAYABLE_FACILITY')
@@ -226,29 +226,29 @@ describe('dollhouse catalog & core gameplay service', () => {
     const before = (await db.candyWallet.get('primary'))!.balance
     const res = await playPlaygroundFacility('playground-v1', 'play-req-1')
     expect(res.cost).toBe(PLAYGROUND_PLAY_COST)
-    expect(res.cost).toBe(5)
+    expect(res.cost).toBe(2)
     expect(res.durationSeconds).toBe(PLAYGROUND_PLAY_DURATION_SECONDS)
     expect(res.durationSeconds).toBe(20)
-    expect(res.balance).toBe(before - 5)
+    expect(res.balance).toBe(before - 2)
 
-    // Bed sleep & bathtub bath also cost 5 candies for 20 seconds
+    // Bed sleep & bathtub bath also cost 2 candies for 20 seconds
     const sleepRes = await playPlaygroundFacility('bed-v1', 'sleep-req-1')
-    expect(sleepRes.cost).toBe(5)
+    expect(sleepRes.cost).toBe(2)
     expect(sleepRes.durationSeconds).toBe(20)
-    expect(sleepRes.balance).toBe(before - 10)
+    expect(sleepRes.balance).toBe(before - 4)
 
     const bathRes = await playPlaygroundFacility('bathtub-v1', 'bath-req-1')
-    expect(bathRes.cost).toBe(5)
+    expect(bathRes.cost).toBe(2)
     expect(bathRes.durationSeconds).toBe(20)
-    expect(bathRes.balance).toBe(before - 15)
+    expect(bathRes.balance).toBe(before - 6)
 
     // Idempotent duplicate requestId does not charge twice
     const dup = await playPlaygroundFacility('playground-v1', 'play-req-1')
     expect(dup.cost).toBe(0)
-    expect((await db.candyWallet.get('primary'))!.balance).toBe(before - 15)
+    expect((await db.candyWallet.get('primary'))!.balance).toBe(before - 6)
 
-    // Rejects when candy balance < 5
-    await db.candyWallet.put({ id: 'primary', balance: 4, updatedAt: Date.now() })
+    // Rejects when candy balance < 2
+    await db.candyWallet.put({ id: 'primary', balance: 1, updatedAt: Date.now() })
     await expect(playPlaygroundFacility('playground-v1', 'play-req-2')).rejects.toThrow('INSUFFICIENT_CANDY')
   })
 })
