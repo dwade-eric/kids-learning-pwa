@@ -178,6 +178,28 @@ export default function WordsPage() {
   }
 
   if (!selectedLevel) {
+    const levelCards = LEVELS.map((level) => {
+      const words = wordsForLevel(level)
+      const mastered = words.filter((word) => masteredIds.has(word.id)).length
+      const unlocked = levelUnlocked(level)
+      const completed = unlocked && mastered === words.length
+      return { level, words, mastered, unlocked, completed }
+    })
+
+    // Put the current frontier level (unlocked & not yet completed) first,
+    // followed by completed levels (most recent first), then locked levels ascending.
+    const sortedLevelCards = [...levelCards].sort((a, b) => {
+      const rank = (card: typeof a) => {
+        if (card.unlocked && !card.completed) return 0
+        if (card.completed) return 1
+        return 2
+      }
+      const rankDiff = rank(a) - rank(b)
+      if (rankDiff !== 0) return rankDiff
+      if (a.completed && b.completed) return b.level - a.level
+      return a.level - b.level
+    })
+
     return (
       <div className="words-page">
         <header className="section-heading">
@@ -185,24 +207,25 @@ export default function WordsPage() {
             <button className="icon-button bordered" onClick={() => setMode('menu')} aria-label="返回模式选择">
               <ChevronLeft size={26} />
             </button>
-            <div><span className="eyebrow">单词跟读</span><h2>选择一颗学习星球</h2></div>
+            <div><span className="eyebrow">单词跟读 · 共 {LEVELS.length} 关</span><h2>选择一颗学习星球</h2></div>
           </div>
           <div className="star-count"><Star size={23} fill="currentColor" /> {progress.length}</div>
         </header>
         <div className="level-grid">
-          {LEVELS.map((level) => {
-            const words = wordsForLevel(level)
-            const mastered = words.filter((word) => masteredIds.has(word.id)).length
-            const unlocked = levelUnlocked(level)
+          {sortedLevelCards.map(({ level, words, mastered, unlocked, completed }) => {
+            const isCurrent = unlocked && !completed
             return (
               <button
-                className={`level-tile ${unlocked ? '' : 'locked'}`}
+                className={`level-tile ${unlocked ? '' : 'locked'} ${isCurrent ? 'current' : ''}`}
                 key={level}
                 disabled={!unlocked}
                 onClick={() => openLevel(level)}
               >
                 <span className="level-number">{unlocked ? level : <Lock size={30} />}</span>
-                <span><strong>第 {level} 关</strong><small>{unlocked ? `${mastered} / ${words.length} 颗星` : '完成上一关解锁'}</small></span>
+                <span>
+                  <strong>第 {level} 关{isCurrent ? ' · 待闯关' : ''}</strong>
+                  <small>{unlocked ? `${mastered} / ${words.length} 颗星` : '完成上一关解锁'}</small>
+                </span>
                 <div className="mini-progress"><span style={{ width: `${mastered / words.length * 100}%` }} /></div>
               </button>
             )

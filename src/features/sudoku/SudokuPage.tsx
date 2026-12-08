@@ -3,6 +3,7 @@ import { Candy, Eraser, Grid3X3, Play, RotateCcw } from 'lucide-react'
 import type { StampReward, SudokuSession, SudokuSize } from '../../types'
 import { mediaAssetForStamp } from '../../assets/mediaAssets'
 import {
+  SUDOKU_PASS_REWARD,
   completeSudokuSession,
   resumeSudokuSession,
   setSudokuCell,
@@ -107,11 +108,11 @@ export default function SudokuPage() {
             <button key={size} onClick={() => void begin(size)}>
               <strong>{SIZE_COPY[size].title}</strong>
               <small>{SIZE_COPY[size].detail}</small>
-              <span>随机出题</span>
+              <span>答对奖 {SUDOKU_PASS_REWARD[size]} 糖果</span>
             </button>
           ))}
         </div>
-        <p className="sudoku-rule-note">答对奖励 8 颗糖果和 1 枚印章，答错奖励 3 颗糖果；数独印章每天最多 1 枚。</p>
+        <p className="sudoku-rule-note">答对奖励：5 宫格 5 颗糖果、6 宫格 8 颗糖果、9 宫格 10 颗糖果，并获 1 枚印章；答错奖励 3 颗糖果；数独印章每天最多 1 枚。</p>
         <div className="helper-message" role="status">{message}</div>
       </div>
     )

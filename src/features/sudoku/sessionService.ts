@@ -4,6 +4,12 @@ import { grantCandyInTransaction } from '../../services/economy'
 import { claimStampInTransaction, localDate } from '../../services/stamps'
 import { generateSudokuPuzzle } from './generator'
 
+export const SUDOKU_PASS_REWARD: Record<SudokuSize, number> = {
+  5: 5,
+  6: 8,
+  9: 10
+}
+
 const copyBoard = (board: number[][]) => board.map((row) => [...row])
 
 export async function startSudokuSession(size: SudokuSize): Promise<SudokuSession> {
@@ -77,7 +83,7 @@ export async function completeSudokuSession(sessionId: string) {
         `sudoku-complete:${session.id}`,
         'sudoku-complete',
         session.id,
-        passed ? 8 : 3
+        passed ? SUDOKU_PASS_REWARD[session.size] : 3
       )
       const stampReward = passed
         ? await claimStampInTransaction('sudoku', `daily:${localDate()}`)

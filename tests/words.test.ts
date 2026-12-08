@@ -8,11 +8,11 @@ import {
 } from '../src/data/words'
 
 describe('English word catalog', () => {
-  it('schedules three hundred unique words across fifty ten-word levels', () => {
-    expect(LEVELS).toHaveLength(50)
-    expect(WORDS).toHaveLength(300)
-    expect(new Set(WORDS.map((word) => word.id)).size).toBe(300)
-    expect(new Set(WORDS.map((word) => word.word)).size).toBe(300)
+  it('schedules six hundred unique words across one hundred ten-word levels', () => {
+    expect(LEVELS).toHaveLength(100)
+    expect(WORDS).toHaveLength(600)
+    expect(new Set(WORDS.map((word) => word.id)).size).toBe(600)
+    expect(new Set(WORDS.map((word) => word.word)).size).toBe(600)
 
     const displayedIds = new Set<string>()
     LEVELS.forEach((level) => {
@@ -26,7 +26,7 @@ describe('English word catalog', () => {
     })
 
     expect(displayedIds).toEqual(new Set(WORDS.map((word) => word.id)))
-    expect(WORDS.filter((word) => word.levelId <= 50)).toHaveLength(300)
+    expect(WORDS.filter((word) => word.levelId <= 100)).toHaveLength(600)
   })
 
   it('keeps an order stable within a cycle and reshuffles after its boundary', () => {

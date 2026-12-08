@@ -13,20 +13,35 @@ describe('sudoku session rewards', () => {
     ])
   })
 
-  it('awards one stamp and eight candies exactly once for a passed puzzle', async () => {
-    const session = await startSudokuSession(5)
-    await db.sudokuSessions.update(session.id, {
-      values: session.solution.map((row) => [...row])
+  it('awards 5, 8, and 10 candies for passed 5x5, 6x6, and 9x9 puzzles respectively', async () => {
+    const s5 = await startSudokuSession(5)
+    await db.sudokuSessions.update(s5.id, {
+      values: s5.solution.map((row) => [...row])
     })
-
-    const result = await completeSudokuSession(session.id)
-    expect(result.session.status).toBe('completed')
-    expect(result.candyReward.amount).toBe(8)
-    expect(result.stampReward?.status).toBe('claimed')
-    expect((await db.candyWallet.get('primary'))?.balance).toBe(8)
-    await expect(completeSudokuSession(session.id)).rejects.toThrow('SESSION_NOT_ACTIVE')
-    expect((await db.candyWallet.get('primary'))?.balance).toBe(8)
+    const r5 = await completeSudokuSession(s5.id)
+    expect(r5.session.status).toBe('completed')
+    expect(r5.candyReward.amount).toBe(5)
+    expect(r5.stampReward?.status).toBe('claimed')
+    expect((await db.candyWallet.get('primary'))?.balance).toBe(5)
+    await expect(completeSudokuSession(s5.id)).rejects.toThrow('SESSION_NOT_ACTIVE')
+    expect((await db.candyWallet.get('primary'))?.balance).toBe(5)
     expect(await db.stampRecords.where('source').equals('sudoku').count()).toBe(1)
+
+    const s6 = await startSudokuSession(6)
+    await db.sudokuSessions.update(s6.id, {
+      values: s6.solution.map((row) => [...row])
+    })
+    const r6 = await completeSudokuSession(s6.id)
+    expect(r6.candyReward.amount).toBe(8)
+    expect((await db.candyWallet.get('primary'))?.balance).toBe(13)
+
+    const s9 = await startSudokuSession(9)
+    await db.sudokuSessions.update(s9.id, {
+      values: s9.solution.map((row) => [...row])
+    })
+    const r9 = await completeSudokuSession(s9.id)
+    expect(r9.candyReward.amount).toBe(10)
+    expect((await db.candyWallet.get('primary'))?.balance).toBe(23)
   })
 
   it('awards three candies and no stamp for an incorrect board', async () => {
@@ -42,7 +57,7 @@ describe('sudoku session rewards', () => {
   it('reports exhausted daily rewards without returning an old stamp as new', async () => {
     const results = []
     for (let index = 0; index < 4; index += 1) {
-      const session = await startSudokuSession(5)
+      const session = await startSudokuSession(6)
       await db.sudokuSessions.update(session.id, {
         values: session.solution.map((row) => [...row])
       })
