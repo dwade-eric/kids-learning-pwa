@@ -3,7 +3,15 @@ import { ArrowLeft, Sparkles, Timer } from 'lucide-react'
 import type { AvatarAppearance } from '../../types'
 import PrincessScene from '../dressup/PrincessScene'
 import type { DollhouseItem } from './catalog'
+import {
+  FOREST_ANIMALS,
+  ForestVisitorArt,
+  pickRandomForestAnimal,
+  type ForestAnimal
+} from './ForestVisitorArt'
 import { PLAYGROUND_PLAY_DURATION_SECONDS } from './service'
+
+export { FOREST_ANIMALS, pickRandomForestAnimal, type ForestAnimal }
 
 interface PlaygroundPlayViewProps {
   item: DollhouseItem
@@ -38,7 +46,12 @@ export function pickRandomSeaCreatures(count = 2, random: () => number = Math.ra
   return pool.slice(0, Math.min(count, pool.length))
 }
 
-function getActivityLabel(item: DollhouseItem, elapsed: number, seaPair?: SeaCreature[]): string {
+function getActivityLabel(
+  item: DollhouseItem,
+  elapsed: number,
+  seaPair?: SeaCreature[],
+  forestVisitor?: ForestAnimal
+): string {
   if (item.familyId === 'swimming-pool') {
     const first = seaPair?.[0]?.name ?? '海洋小伙伴'
     const second = seaPair?.[1]?.name ?? '海洋小伙伴'
@@ -48,9 +61,10 @@ function getActivityLabel(item: DollhouseItem, elapsed: number, seaPair?: SeaCre
     return '在阳光彩虹大海上漂浮游泳真惬意呀！'
   }
   if (item.familyId === 'hammock-tent') {
+    const animalName = forestVisitor?.name ?? '小动物'
     if (elapsed < 5) return '微风轻拂森林，躺在摇摇床上轻轻摇摆入睡 zZ...'
     if (elapsed < 9) return '小鸟飞过林间，小猴子正在树梢跳来跳去！'
-    if (elapsed < 15) return '哇！一只小老虎悄悄路过森林草地，没有吵醒你哦～'
+    if (elapsed < 15) return `哇！一只可爱的「${animalName}」悄悄路过森林草地，没有吵醒你哦～`
     return '森林恢复宁静，在摇摇床上做着香甜的美梦 zZ...'
   }
   if (item.familyId === 'bed') {
@@ -218,7 +232,13 @@ function BathBackdrop() {
   )
 }
 
-function ForestBackdrop({ showTiger }: { showTiger: boolean }) {
+function ForestBackdrop({
+  showVisitor,
+  visitor
+}: {
+  showVisitor: boolean
+  visitor: ForestAnimal
+}) {
   return (
     <svg className="pg-backdrop-svg" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
@@ -335,37 +355,10 @@ function ForestBackdrop({ showTiger }: { showTiger: boolean }) {
         <polygon points="-12,0 -20,-5 -18,4" fill="#e5a82e" />
       </g>
 
-      {/* Midway prowling storybook tiger strolling peacefully across the forest clearing */}
-      {showTiger && (
-        <g className="pg-forest-tiger" aria-label="森林小老虎出没">
-          {/* Swishing striped tail */}
-          <path className="pg-tiger-tail" d="M-54,-6 Q-78,-26 -68,-44" fill="none" stroke="#f59832" strokeWidth="9" strokeLinecap="round" />
-          <path className="pg-tiger-tail" d="M-66,-22 L-58,-18 M-71,-34 L-63,-32" stroke="#3a2414" strokeWidth="3" strokeLinecap="round" />
-          {/* Legs */}
-          <rect x="-38" y="14" width="14" height="28" rx="6" fill="#f59832" stroke="#6b3e18" strokeWidth="2" />
-          <rect x="-16" y="16" width="14" height="26" rx="6" fill="#e68222" stroke="#6b3e18" strokeWidth="2" />
-          <rect x="14" y="16" width="14" height="26" rx="6" fill="#e68222" stroke="#6b3e18" strokeWidth="2" />
-          <rect x="30" y="14" width="14" height="28" rx="6" fill="#f59832" stroke="#6b3e18" strokeWidth="2" />
-          {/* Plump orange tiger body with cream belly & black stripes */}
-          <ellipse cx="0" cy="2" rx="52" ry="25" fill="#f79c36" stroke="#6b3e18" strokeWidth="2.4" />
-          <ellipse cx="2" cy="14" rx="34" ry="11" fill="#fff2d6" />
-          <path d="M-26,-21 L-20,-6 L-14,-22 M-2,-23 L4,-7 L10,-22 M20,-20 L25,-6 L30,-18" fill="#3b2414" />
-          {/* Cute tiger head */}
-          <circle cx="48" cy="-12" r="24" fill="#f79c36" stroke="#6b3e18" strokeWidth="2.4" />
-          <circle cx="33" cy="-32" r="8" fill="#f79c36" stroke="#6b3e18" strokeWidth="2" />
-          <circle cx="33" cy="-32" r="4" fill="#ffd9b3" />
-          <circle cx="62" cy="-32" r="8" fill="#f79c36" stroke="#6b3e18" strokeWidth="2" />
-          <circle cx="62" cy="-32" r="4" fill="#ffd9b3" />
-          {/* Forehead stripes */}
-          <path d="M44,-35 L48,-24 L52,-35" fill="#3b2414" />
-          {/* Cream muzzle, pink nose & cute eyes */}
-          <ellipse cx="52" cy="-4" rx="14" ry="10" fill="#fff5e0" />
-          <circle cx="42" cy="-16" r="3" fill="#2a1a10" />
-          <circle cx="58" cy="-16" r="3" fill="#2a1a10" />
-          <circle cx="43" cy="-17" r="1" fill="#ffffff" />
-          <circle cx="59" cy="-17" r="1" fill="#ffffff" />
-          <polygon points="48,-9 56,-9 52,-4" fill="#e86f7c" />
-          <path d="M52,-4 Q48,1 44,-1 M52,-4 Q56,1 60,-1" fill="none" stroke="#6b3e18" strokeWidth="1.8" strokeLinecap="round" />
+      {/* Midway random forest animal visitor (1 of 17 species) strolling/fluttering across the clearing */}
+      {showVisitor && (
+        <g className="pg-forest-tiger" aria-label={`森林${visitor.name}出没`}>
+          <ForestVisitorArt id={visitor.id} />
         </g>
       )}
 
@@ -1600,6 +1593,7 @@ export default function PlaygroundPlayView({
   const [remaining, setRemaining] = useState(durationSeconds)
   const [waveKey, setWaveKey] = useState(1)
   const [seaPair] = useState<SeaCreature[]>(() => pickRandomSeaCreatures(2))
+  const [forestVisitor] = useState<ForestAnimal>(() => pickRandomForestAnimal())
 
   useEffect(() => {
     setRemaining(durationSeconds)
@@ -1636,7 +1630,7 @@ export default function PlaygroundPlayView({
   const isBath = item.familyId === 'bathtub'
   const isHammock = item.familyId === 'hammock-tent'
   const isSwim = item.familyId === 'swimming-pool'
-  const showTiger = isHammock && elapsed >= 6 && elapsed <= 16
+  const showVisitor = isHammock && elapsed >= 6 && elapsed <= 16
 
   return (
     <div
@@ -1650,7 +1644,7 @@ export default function PlaygroundPlayView({
       ) : isBath ? (
         <BathBackdrop />
       ) : isHammock ? (
-        <ForestBackdrop showTiger={showTiger} />
+        <ForestBackdrop showVisitor={showVisitor} visitor={forestVisitor} />
       ) : isSwim ? (
         <OceanBackdrop seaPair={seaPair} elapsed={elapsed} />
       ) : (
@@ -1666,7 +1660,7 @@ export default function PlaygroundPlayView({
         <div className="playground-title-pill">
           <Sparkles size={17} />
           <strong>{item.name}</strong>
-          <span>· {getActivityLabel(item, elapsed, seaPair)}</span>
+          <span>· {getActivityLabel(item, elapsed, seaPair, forestVisitor)}</span>
         </div>
 
         <div className="playground-timer-pill" aria-live="polite">

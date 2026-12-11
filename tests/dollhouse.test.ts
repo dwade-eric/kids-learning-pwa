@@ -9,7 +9,12 @@ import {
   dollhouseItemById,
   dollhouseResalePrice
 } from '../src/features/dollhouse/catalog'
-import { pickRandomSeaCreatures, SEA_CREATURES } from '../src/features/dollhouse/PlaygroundPlayView'
+import {
+  FOREST_ANIMALS,
+  pickRandomForestAnimal,
+  pickRandomSeaCreatures,
+  SEA_CREATURES
+} from '../src/features/dollhouse/PlaygroundPlayView'
 import { SCENE_SLOTS } from '../src/features/dollhouse/scenes'
 import {
   PLAYGROUND_PLAY_COST,
@@ -251,6 +256,8 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(hammockRes.cost).toBe(5)
     expect(hammockRes.durationSeconds).toBe(20)
     expect(hammockRes.balance).toBe(beforeHammock - 5)
+    expect(FOREST_ANIMALS).toHaveLength(17)
+    expect(FOREST_ANIMALS.some((a) => a.id === pickRandomForestAnimal().id)).toBe(true)
 
     // Swimming pool ocean swim costs 10 candies for 20 seconds and randomly picks 2 distinct sea creatures from 9
     await buyDollhouseItem('swimming-pool-v1')

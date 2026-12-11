@@ -862,7 +862,7 @@ export function getFacilityInteraction(item?: DollhouseItem): FacilityInteractio
       kind: 'hammock-sleep',
       actionLabel: '睡觉',
       confirmTitle: (name) => `在「${name}」摇摇床上睡觉？`,
-      confirmDesc: `由你当前变装商城的公主形象躺在森林摇摇床上轻轻摇摆入睡 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒，欣赏林间飞鸟、树上跳跃的小猴和路过的小老虎！`,
+      confirmDesc: `由你当前变装商城的公主形象躺在森林摇摇床上轻轻摇摆入睡 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒，欣赏林间飞鸟、树上跳跃的小猴，还会随机邂逅 17 种可爱森林动物之一路过哦！`,
       finishMessage: (name) => `在森林「${name}」摇摇床上睡得好香呀！`,
       cost: HAMMOCK_SLEEP_COST,
       durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS
