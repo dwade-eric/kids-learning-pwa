@@ -65,6 +65,7 @@ export const RELEASED_FAMILY_IDS = new Set([
   'garden-fence',
   'playground',
   'water-feature',
+  'swimming-pool',
   'sandbox',
   'hammock-tent'
 ])
@@ -371,6 +372,7 @@ const FAMILY_SEEDS: FamilySeed[] = [
   ['garden-fence', 'garden-facility', '围栏', 'fence', 'M', '', 1, 'fence', '#d6a476', '#fff5eb', ['木栅栏', '白色尖栅栏', '玫瑰花墙']],
   ['playground', 'garden-facility', '游乐设施', 'facL', 'L', '', 1, 'swing', '#d69766', '#f2a4bc', ['秋千', '滑梯', '大型滑梯+秋千', '大型游乐场']],
   ['water-feature', 'garden-facility', '水景', 'water', 'L', '', 1, 'water', '#82d2f2', '#e8f8ff', ['小鸟浴盆', '小石水池', '花园小喷泉', '莲花池塘', '魔法音乐喷泉']],
+  ['swimming-pool', 'garden-facility', '游泳池', 'facL', 'L', '', 1, 'water', '#5ec8f2', '#fff7d6', ['椭圆游泳池', '双泳圈游泳池', '椰林泳圈泳池', '海岛度假泳池', '超级豪华泳池']],
   ['garden-buddy', 'garden-facility', '花园小伙伴', 'buddy', 'S', 'stack,gacha', 1, 'buddy', '#f0c4a0', '#fff4ea', ['小蜗牛', '小白兔', '小梅花鹿', '独角兽']],
   ['garden-light', 'garden-facility', '花园灯', 'glight', 'S', 'stack,gacha', 1, 'garden-light', '#f7cf64', '#fff5cc', ['蘑菇地灯', '彩色串灯', '萤火虫许愿灯']],
   ['garden-house', 'garden-facility', '花园小屋', 'facL', 'L', 'gacha', 2, 'gazebo', '#e6b894', '#fff6eb', ['工具小木棚', '白色凉亭', '星光玻璃花房']],

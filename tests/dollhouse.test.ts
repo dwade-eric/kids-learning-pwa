@@ -9,6 +9,7 @@ import {
   dollhouseItemById,
   dollhouseResalePrice
 } from '../src/features/dollhouse/catalog'
+import { pickRandomSeaCreatures, SEA_CREATURES } from '../src/features/dollhouse/PlaygroundPlayView'
 import { SCENE_SLOTS } from '../src/features/dollhouse/scenes'
 import {
   PLAYGROUND_PLAY_COST,
@@ -32,13 +33,13 @@ describe('dollhouse catalog & core gameplay service', () => {
     await clearAllLocalData()
   })
 
-  it('defines 136 families and 473 variants with 23 released families and 4 playground tiers', () => {
-    expect(DOLLHOUSE_FAMILIES).toHaveLength(136)
-    expect(DOLLHOUSE_ITEMS).toHaveLength(473)
-    expect(DOLLHOUSE_FAMILIES.filter((f) => f.released)).toHaveLength(23)
+  it('defines 137 families and 478 variants with 24 released families and 4 playground tiers', () => {
+    expect(DOLLHOUSE_FAMILIES).toHaveLength(137)
+    expect(DOLLHOUSE_ITEMS).toHaveLength(478)
+    expect(DOLLHOUSE_FAMILIES.filter((f) => f.released)).toHaveLength(24)
     expect(DOLLHOUSE_ITEMS.filter((i) => i.gachaOnly)).toHaveLength(11)
 
-    for (const id of ['wall-mirror', 'bathtub', 'bath-cabinet', 'toilet', 'sink', 'shower', 'curtain', 'rug', 'tv-stand', 'sandbox', 'hammock-tent', 'water-feature']) {
+    for (const id of ['wall-mirror', 'bathtub', 'bath-cabinet', 'toilet', 'sink', 'shower', 'curtain', 'rug', 'tv-stand', 'sandbox', 'hammock-tent', 'water-feature', 'swimming-pool']) {
       const fam = DOLLHOUSE_FAMILIES.find((f) => f.id === id)!
       expect(fam.released).toBe(true)
       expect(fam.variantIds).toHaveLength(5)
@@ -214,8 +215,8 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(updatedPlacements.filter((p) => p.sceneId === 'balcony')).toHaveLength(1)
   })
 
-  it('charges 2 candies for 20-second interactions on playground, bed, and bathtub', async () => {
-    await db.candyWallet.put({ id: 'primary', balance: 1_000, updatedAt: Date.now() })
+  it('charges 2 candies for playground/bed/bathtub and 5 candies for hammock forest sleep', async () => {
+    await db.candyWallet.put({ id: 'primary', balance: 2_000, updatedAt: Date.now() })
     await expect(playPlaygroundFacility('playground-v1')).rejects.toThrow('ITEM_NOT_OWNED')
     await expect(playPlaygroundFacility('sofa-v1')).rejects.toThrow('NOT_PLAYABLE_FACILITY')
 
@@ -242,10 +243,39 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(bathRes.durationSeconds).toBe(20)
     expect(bathRes.balance).toBe(before - 6)
 
+    // Hammock-tent forest sleep costs 5 candies for 20 seconds
+    await exchangeCandyForDiamonds(10, 'ex-hammock')
+    await buyDollhouseItem('hammock-tent-v1')
+    const beforeHammock = (await db.candyWallet.get('primary'))!.balance
+    const hammockRes = await playPlaygroundFacility('hammock-tent-v1', 'hammock-req-1')
+    expect(hammockRes.cost).toBe(5)
+    expect(hammockRes.durationSeconds).toBe(20)
+    expect(hammockRes.balance).toBe(beforeHammock - 5)
+
+    // Swimming pool ocean swim costs 10 candies for 20 seconds and randomly picks 2 distinct sea creatures from 9
+    await buyDollhouseItem('swimming-pool-v1')
+    const beforeSwim = (await db.candyWallet.get('primary'))!.balance
+    const swimRes = await playPlaygroundFacility('swimming-pool-v1', 'swim-req-1')
+    expect(swimRes.cost).toBe(10)
+    expect(swimRes.durationSeconds).toBe(20)
+    expect(swimRes.balance).toBe(beforeSwim - 10)
+    expect(SEA_CREATURES).toHaveLength(9)
+    const pickedSea = pickRandomSeaCreatures(2)
+    expect(pickedSea).toHaveLength(2)
+    expect(pickedSea[0].id).not.toBe(pickedSea[1].id)
+
     // Idempotent duplicate requestId does not charge twice
     const dup = await playPlaygroundFacility('playground-v1', 'play-req-1')
     expect(dup.cost).toBe(0)
-    expect((await db.candyWallet.get('primary'))!.balance).toBe(before - 6)
+    expect((await db.candyWallet.get('primary'))!.balance).toBe(beforeSwim - 10)
+
+    // Rejects when candy balance < 10 for swimming pool
+    await db.candyWallet.put({ id: 'primary', balance: 9, updatedAt: Date.now() })
+    await expect(playPlaygroundFacility('swimming-pool-v1', 'swim-req-2')).rejects.toThrow('INSUFFICIENT_CANDY')
+
+    // Rejects when candy balance < 5 for hammock sleep
+    await db.candyWallet.put({ id: 'primary', balance: 4, updatedAt: Date.now() })
+    await expect(playPlaygroundFacility('hammock-tent-v1', 'hammock-req-2')).rejects.toThrow('INSUFFICIENT_CANDY')
 
     // Rejects when candy balance < 2
     await db.candyWallet.put({ id: 'primary', balance: 1, updatedAt: Date.now() })

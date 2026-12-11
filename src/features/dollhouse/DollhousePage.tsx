@@ -23,6 +23,7 @@ import {
   Tags,
   Trash2,
   Trees,
+  Waves,
   X,
   ZoomIn,
   ZoomOut
@@ -491,10 +492,12 @@ export default function DollhousePage() {
                 disabled={busy}
                 onClick={() => setConfirmAction({ kind: 'play-playground', item: selectedPlacedItem })}
               >
-                {interaction.kind === 'sleep' ? (
+                {interaction.kind === 'sleep' || interaction.kind === 'hammock-sleep' ? (
                   <Moon size={15} fill="currentColor" />
                 ) : interaction.kind === 'bath' ? (
                   <Bath size={15} />
+                ) : interaction.kind === 'swim' ? (
+                  <Waves size={15} />
                 ) : (
                   <Play size={15} fill="currentColor" />
                 )}
@@ -993,16 +996,18 @@ export default function DollhousePage() {
               const interaction = getFacilityInteraction(confirmAction.item)
               return (
                 <>
-                  {interaction?.kind === 'sleep' ? (
+                  {interaction?.kind === 'sleep' || interaction?.kind === 'hammock-sleep' ? (
                     <Moon size={34} />
                   ) : interaction?.kind === 'bath' ? (
                     <Bath size={34} />
+                  ) : interaction?.kind === 'swim' ? (
+                    <Waves size={34} />
                   ) : (
                     <Play size={34} />
                   )}
                   <h2>{interaction ? interaction.confirmTitle(confirmAction.item.name) : `去「${confirmAction.item.name}」玩耍？`}</h2>
                   <p>
-                    将花费 <strong>{PLAYGROUND_PLAY_COST}</strong> 颗糖果，{interaction?.confirmDesc ?? `由你当前变装商城的公主形象畅玩 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒专属动画！`}
+                    将花费 <strong>{interaction?.cost ?? PLAYGROUND_PLAY_COST}</strong> 颗糖果，{interaction?.confirmDesc ?? `由你当前变装商城的公主形象畅玩 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒专属动画！`}
                   </p>
                 </>
               )

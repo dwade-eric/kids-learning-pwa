@@ -806,9 +806,11 @@ export async function drawDollhouseGacha(
 }
 
 export const PLAYGROUND_PLAY_COST = 2
+export const HAMMOCK_SLEEP_COST = 5
+export const SWIMMING_POOL_COST = 10
 export const PLAYGROUND_PLAY_DURATION_SECONDS = 20
 
-export type FacilityInteractionKind = 'play' | 'sleep' | 'bath'
+export type FacilityInteractionKind = 'play' | 'sleep' | 'bath' | 'hammock-sleep' | 'swim'
 
 export interface FacilityInteractionInfo {
   kind: FacilityInteractionKind
@@ -855,6 +857,28 @@ export function getFacilityInteraction(item?: DollhouseItem): FacilityInteractio
       durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS
     }
   }
+  if (item.familyId === 'hammock-tent') {
+    return {
+      kind: 'hammock-sleep',
+      actionLabel: '睡觉',
+      confirmTitle: (name) => `在「${name}」摇摇床上睡觉？`,
+      confirmDesc: `由你当前变装商城的公主形象躺在森林摇摇床上轻轻摇摆入睡 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒，欣赏林间飞鸟、树上跳跃的小猴和路过的小老虎！`,
+      finishMessage: (name) => `在森林「${name}」摇摇床上睡得好香呀！`,
+      cost: HAMMOCK_SLEEP_COST,
+      durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS
+    }
+  }
+  if (item.familyId === 'swimming-pool') {
+    return {
+      kind: 'swim',
+      actionLabel: '游泳',
+      confirmTitle: (name) => `去「${name}」畅游大海？`,
+      confirmDesc: `由你当前变装商城的公主形象漂浮在阳光彩虹大海面上畅玩 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒，还能随机邂逅水底游过的 2 种神秘海洋动物哦！`,
+      finishMessage: (name) => `在「${name}」大海里游泳太开心啦！`,
+      cost: SWIMMING_POOL_COST,
+      durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS
+    }
+  }
   return undefined
 }
 
@@ -872,7 +896,8 @@ export async function playPlaygroundFacility(
 ) {
   const item = dollhouseItemById(itemId)
   if (!item) throw new Error('ITEM_NOT_FOUND')
-  if (!isInteractiveFacility(item)) throw new Error('NOT_PLAYABLE_FACILITY')
+  const interaction = getFacilityInteraction(item)
+  if (!interaction) throw new Error('NOT_PLAYABLE_FACILITY')
 
   return db.transaction(
     'rw',
@@ -888,7 +913,7 @@ export async function playPlaygroundFacility(
         return {
           item,
           cost: 0,
-          durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS,
+          durationSeconds: interaction.durationSeconds,
           balance: wallet?.balance ?? existingTx.balanceAfter
         }
       }
@@ -896,13 +921,13 @@ export async function playPlaygroundFacility(
       const tx = await spendCandyInTransaction(
         txId,
         itemId,
-        PLAYGROUND_PLAY_COST,
+        interaction.cost,
         'dollhouse-playground-play'
       )
       return {
         item,
-        cost: PLAYGROUND_PLAY_COST,
-        durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS,
+        cost: interaction.cost,
+        durationSeconds: interaction.durationSeconds,
         balance: tx.balanceAfter
       }
     }

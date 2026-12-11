@@ -15,7 +15,200 @@ export function renderGardenFacilityGraphic(item: DollhouseItem, isNight: boolea
   if (familyId === 'sandbox') return renderSandbox(tier, uid, isNight)
   if (familyId === 'hammock-tent') return renderHammockTent(tier, uid, isNight)
   if (familyId === 'water-feature') return renderWaterFeature(tier, uid, isNight)
+  if (familyId === 'swimming-pool') return renderSwimmingPool(tier, uid, isNight)
   return null
+}
+
+function renderSwimmingPool(tier: number, uid: string, isNight: boolean) {
+  // T1: 椭圆游泳池 — Clean 2.5D oval swimming pool with sky-blue tiled rim, sparkling water & chrome ladder
+  if (tier === 1) {
+    return (
+      <g>
+        <defs>
+          <linearGradient id={`${uid}-w1`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9be4ff" />
+            <stop offset="100%" stopColor="#4bb6ea" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="80" cy="112" rx="66" ry="30" fill="rgba(54, 96, 128, 0.2)" />
+        {/* Outer stone/tile rim */}
+        <ellipse cx="80" cy="104" rx="66" ry="30" fill="#f7f4ee" stroke={STROKE} strokeWidth="1.7" />
+        {/* Pool water */}
+        <ellipse cx="80" cy="104" rx="56" ry="23" fill={`url(#${uid}-w1)`} stroke="#4499c4" strokeWidth="1.5" />
+        {/* Gentle water shimmer ripples */}
+        <path d="M44,102 Q62,96 78,102 T112,102" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" opacity="0.72" />
+        <path d="M56,114 Q74,109 92,114" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+        {/* Stainless steel pool ladder on right */}
+        <path d="M116,86 L116,66 Q116,58 124,62 L124,84" fill="none" stroke="#c8d6e2" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M126,90 L126,70 Q126,62 134,66 L134,88" fill="none" stroke="#c8d6e2" strokeWidth="3.2" strokeLinecap="round" />
+        <line x1="116" y1="76" x2="126" y2="79" stroke="#eef5fa" strokeWidth="2.2" />
+      </g>
+    )
+  }
+
+  // T2: 双泳圈游泳池 — Oval pool with two cute colorful swim rings (pink flamingo/donut & yellow duck/striped ring)
+  if (tier === 2) {
+    return (
+      <g>
+        <defs>
+          <linearGradient id={`${uid}-w2`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#a3e8ff" />
+            <stop offset="100%" stopColor="#4bb8ed" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="80" cy="112" rx="66" ry="30" fill="rgba(54, 96, 128, 0.2)" />
+        <ellipse cx="80" cy="104" rx="66" ry="30" fill="#fffaf2" stroke={STROKE} strokeWidth="1.7" />
+        <ellipse cx="80" cy="104" rx="56" ry="23" fill={`url(#${uid}-w2)`} stroke="#4499c4" strokeWidth="1.5" />
+        <path d="M40,114 Q68,108 98,116" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity="0.68" />
+        {/* Swim ring #1 (pink & white striped floatie on left) */}
+        <g transform="translate(56, 98)">
+          <ellipse cx="0" cy="3" rx="16" ry="9" fill="rgba(34, 88, 122, 0.2)" />
+          <ellipse cx="0" cy="0" rx="16" ry="9" fill="#ff8db5" stroke={STROKE} strokeWidth="1.4" />
+          <path d="M-12,-4 L-5,-8 M6,-8 L13,-3 M-10,6 L-4,8" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" />
+          <ellipse cx="0" cy="0" rx="7" ry="3.8" fill="#63c8f2" stroke={STROKE} strokeWidth="1.1" />
+        </g>
+        {/* Swim ring #2 (sunny yellow duck swim ring on right) */}
+        <g transform="translate(102, 108)">
+          <ellipse cx="0" cy="3" rx="15" ry="8.5" fill="rgba(34, 88, 122, 0.2)" />
+          <ellipse cx="0" cy="0" rx="15" ry="8.5" fill="#ffe059" stroke={STROKE} strokeWidth="1.4" />
+          <ellipse cx="0" cy="0" rx="6.5" ry="3.5" fill="#52bce8" stroke={STROKE} strokeWidth="1.1" />
+          {/* Little duck head on front of ring */}
+          <circle cx="12" cy="-7" r="5" fill="#ffe059" stroke={STROKE} strokeWidth="1.2" />
+          <polygon points="16,-7 21,-5.5 16,-4" fill="#f58a38" />
+          <circle cx="13.5" cy="-8" r="1" fill="#3a2a1e" />
+        </g>
+      </g>
+    )
+  }
+
+  // T3: 椰林泳圈泳池 — Tropical pool with swim rings + curving palm tree & coconuts
+  if (tier === 3) {
+    return (
+      <g>
+        <defs>
+          <linearGradient id={`${uid}-w3`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9ceaff" />
+            <stop offset="100%" stopColor="#3cb2eb" />
+          </linearGradient>
+        </defs>
+        {/* Sandy tropical deck pad */}
+        <ellipse cx="80" cy="116" rx="70" ry="30" fill="#f7dfad" stroke="#cba76e" strokeWidth="1.4" />
+        {/* Pool */}
+        <ellipse cx="84" cy="110" rx="58" ry="25" fill="#fffaf2" stroke={STROKE} strokeWidth="1.6" />
+        <ellipse cx="84" cy="110" rx="49" ry="19" fill={`url(#${uid}-w3)`} stroke="#3c98c4" strokeWidth="1.4" />
+        {/* Two swim rings */}
+        <g transform="translate(68, 108)">
+          <ellipse cx="0" cy="0" rx="13" ry="7.2" fill="#ff8db5" stroke={STROKE} strokeWidth="1.3" />
+          <ellipse cx="0" cy="0" rx="5.5" ry="3" fill="#5bc5f2" />
+        </g>
+        <g transform="translate(106, 114)">
+          <ellipse cx="0" cy="0" rx="12" ry="6.6" fill="#7be0b8" stroke={STROKE} strokeWidth="1.3" />
+          <ellipse cx="0" cy="0" rx="5" ry="2.7" fill="#5bc5f2" />
+        </g>
+        {/* Curving coconut palm tree on left */}
+        <path d="M26,116 Q18,74 42,38" fill="none" stroke="#a67244" strokeWidth="9" strokeLinecap="round" />
+        <path d="M26,116 Q18,74 42,38" fill="none" stroke="#6e4726" strokeWidth="1.5" strokeDasharray="4 5" />
+        {/* Lush tropical palm fronds */}
+        <path d="M42,38 Q16,24 6,42 Q22,40 42,38 Z" fill="#4fa848" stroke="#2d6e28" strokeWidth="1.2" />
+        <path d="M42,38 Q26,12 46,10 Q48,24 42,38 Z" fill="#63bd56" stroke="#2d6e28" strokeWidth="1.2" />
+        <path d="M42,38 Q68,16 84,30 Q64,34 42,38 Z" fill="#52ae4a" stroke="#2d6e28" strokeWidth="1.2" />
+        <path d="M42,38 Q66,38 74,56 Q56,48 42,38 Z" fill="#3f943c" stroke="#2d6e28" strokeWidth="1.2" />
+        {/* Coconuts */}
+        <circle cx="38" cy="43" r="4.2" fill="#7d4f2a" stroke="#4a2c14" strokeWidth="1" />
+        <circle cx="45" cy="44" r="4.2" fill="#8f5c34" stroke="#4a2c14" strokeWidth="1" />
+      </g>
+    )
+  }
+
+  // T4: 海岛度假泳池 — Swim rings + beach lounger chair & sun umbrella + coconut palm tree
+  if (tier === 4) {
+    return (
+      <g>
+        <defs>
+          <linearGradient id={`${uid}-w4`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9ceeff" />
+            <stop offset="100%" stopColor="#35aee8" />
+          </linearGradient>
+        </defs>
+        {/* Warm wooden resort deck */}
+        <ellipse cx="80" cy="118" rx="72" ry="30" fill="#f3d7a4" stroke="#c29a5e" strokeWidth="1.5" />
+        {/* Pool shifted slightly left-center */}
+        <ellipse cx="68" cy="114" rx="52" ry="23" fill="#ffffff" stroke={STROKE} strokeWidth="1.5" />
+        <ellipse cx="68" cy="114" rx="44" ry="17.5" fill={`url(#${uid}-w4)`} stroke="#3692c2" strokeWidth="1.3" />
+        {/* Flamingo pink floatie & yellow ring */}
+        <g transform="translate(56, 112)">
+          <ellipse cx="0" cy="0" rx="12" ry="6.5" fill="#ff8ab5" stroke={STROKE} strokeWidth="1.2" />
+          <ellipse cx="0" cy="0" rx="5" ry="2.6" fill="#52c2f0" />
+        </g>
+        <g transform="translate(86, 118)">
+          <ellipse cx="0" cy="0" rx="10" ry="5.6" fill="#ffe066" stroke={STROKE} strokeWidth="1.2" />
+          <ellipse cx="0" cy="0" rx="4" ry="2.2" fill="#52c2f0" />
+        </g>
+        {/* Left curving coconut palm tree */}
+        <path d="M22,114 Q14,74 36,36" fill="none" stroke="#a67244" strokeWidth="8.5" strokeLinecap="round" />
+        <path d="M36,36 Q12,24 4,40 Q20,38 36,36 Z" fill="#4fa848" stroke="#2d6e28" strokeWidth="1.1" />
+        <path d="M36,36 Q24,10 44,10 Q44,24 36,36 Z" fill="#68c25a" stroke="#2d6e28" strokeWidth="1.1" />
+        <path d="M36,36 Q62,18 76,32 Q58,34 36,36 Z" fill="#52ae4a" stroke="#2d6e28" strokeWidth="1.1" />
+        <circle cx="34" cy="41" r="3.8" fill="#7d4f2a" />
+        <circle cx="40" cy="42" r="3.8" fill="#8f5c34" />
+        {/* Striped beach sun umbrella & lounge chair on right */}
+        <line x1="126" y1="108" x2="122" y2="54" stroke="#b88454" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M96,60 Q122,32 148,60 Z" fill="#fffaf4" stroke={STROKE} strokeWidth="1.4" />
+        <path d="M108,58 Q122,34 136,58 Z" fill="#ff8db5" />
+        {/* Beach lounge chair */}
+        <path d="M106,104 L118,90 L144,96 L134,112 Z" fill="#8bd6f7" stroke={STROKE} strokeWidth="1.3" strokeLinejoin="round" />
+        <line x1="112" y1="106" x2="110" y2="116" stroke="#b88454" strokeWidth="2.4" />
+        <line x1="136" y1="108" x2="138" y2="118" stroke="#b88454" strokeWidth="2.4" />
+      </g>
+    )
+  }
+
+  // T5: 超级豪华泳池 — Grand royal resort infinity pool with waterslide, twin palms, golden lounger, unicorn float & fountain jets
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`${uid}-w5`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#a8f2ff" />
+          <stop offset="55%" stopColor="#4cc4f5" />
+          <stop offset="100%" stopColor="#6a9cf7" />
+        </linearGradient>
+        <linearGradient id={`${uid}-gld5`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fff8cc" />
+          <stop offset="50%" stopColor="#f4c752" />
+          <stop offset="100%" stopColor="#b87e18" />
+        </linearGradient>
+      </defs>
+      {/* Glowing resort aura */}
+      <ellipse cx="80" cy="118" rx="74" ry="32" fill="#a8e8ff" opacity={isNight ? 0.42 : 0.22} />
+      {/* Marble & gold resort deck */}
+      <ellipse cx="80" cy="116" rx="72" ry="30" fill="#fff9f0" stroke={`url(#${uid}-gld5)`} strokeWidth="2.6" />
+      {/* Grand turquoise lagoon pool */}
+      <ellipse cx="80" cy="114" rx="60" ry="23" fill={`url(#${uid}-w5)`} stroke={`url(#${uid}-gld5)`} strokeWidth="2.2" />
+      {/* Curved rainbow resort waterslide on left */}
+      <path d="M22,74 Q42,66 56,104" fill="none" stroke="#ff85b3" strokeWidth="10" strokeLinecap="round" />
+      <path d="M22,74 Q42,66 56,104" fill="none" stroke="#ffd95a" strokeWidth="4.5" strokeLinecap="round" />
+      <line x1="22" y1="74" x2="18" y2="108" stroke={`url(#${uid}-gld5)`} strokeWidth="3.2" />
+      {/* Twin tropical palms framing the luxury pool */}
+      <path d="M18,108 Q12,68 32,34" fill="none" stroke="#a67244" strokeWidth="7.5" strokeLinecap="round" />
+      <path d="M32,34 Q10,22 4,38 Q18,36 32,34 Z M32,34 Q22,10 42,10 Q40,22 32,34 Z M32,34 Q56,18 68,30 Q52,32 32,34 Z" fill="#52b84c" stroke="#2d6e28" strokeWidth="1" />
+      <path d="M142,108 Q148,68 128,34" fill="none" stroke="#a67244" strokeWidth="7.5" strokeLinecap="round" />
+      <path d="M128,34 Q150,22 156,38 Q142,36 128,34 Z M128,34 Q138,10 118,10 Q120,22 128,34 Z M128,34 Q104,18 92,30 Q108,32 128,34 Z" fill="#52b84c" stroke="#2d6e28" strokeWidth="1" />
+      {/* Luxury striped cabana umbrella & golden lounger */}
+      <line x1="124" y1="100" x2="122" y2="62" stroke={`url(#${uid}-gld5)`} strokeWidth="3" />
+      <path d="M100,66 Q122,42 144,66 Z" fill="#fff4fb" stroke={`url(#${uid}-gld5)`} strokeWidth="1.6" />
+      <path d="M110,65 Q122,44 134,65 Z" fill="#c996ff" />
+      {/* Unicorn white-and-rainbow floatie in pool */}
+      <g transform="translate(86, 114)">
+        <ellipse cx="0" cy="0" rx="15" ry="8.5" fill="#ffffff" stroke="#b094e0" strokeWidth="1.4" />
+        <ellipse cx="0" cy="0" rx="6.5" ry="3.4" fill="#63ccf7" />
+        <circle cx="11" cy="-7" r="4.5" fill="#ffffff" stroke="#b094e0" strokeWidth="1.1" />
+        <polygon points="12,-11 16,-17 15,-10" fill="#ffd859" />
+      </g>
+      {/* Sparkling fountain water jets arching into the pool */}
+      <path d="M38,108 Q54,84 68,108" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity="0.88" />
+      <path d="M122,108 Q108,84 96,108" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity="0.88" />
+    </g>
+  )
 }
 
 function renderSandbox(tier: number, uid: string, isNight: boolean) {
