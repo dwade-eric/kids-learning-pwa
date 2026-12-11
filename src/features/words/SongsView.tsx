@@ -5,6 +5,7 @@ import {
   evaluateSentenceReading,
   formatRecognitionError,
   recognitionSupported,
+  speakText,
   startSpeechRecognitionSession,
   type SentenceEvaluation,
   type SpeechSessionHandle
@@ -23,6 +24,7 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
   const [lineIndex, setLineIndex] = useState(0)
   const [passedLines, setPassedLines] = useState<Set<number>>(() => new Set())
   const [playingMode, setPlayingMode] = useState<'none' | 'song' | 'bgm' | 'line'>('none')
+  const [activeWordIndex, setActiveWordIndex] = useState(-1)
   const [listenState, setListenState] = useState<ListenState>('idle')
   const [liveTranscript, setLiveTranscript] = useState('')
   const [evaluation, setEvaluation] = useState<SentenceEvaluation>()
@@ -36,6 +38,7 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
     sessionRef.current = null
     stopSongPlayback()
     setPlayingMode('none')
+    setActiveWordIndex(-1)
   }
 
   useEffect(() => () => stopAll(), [])
@@ -73,28 +76,39 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
   const handlePlayLine = (song: SongEntry, idx: number, withVoice = true) => {
     resetFeedback()
     setLineIndex(idx)
+    setActiveWordIndex(0)
     setPlayingMode('line')
     playSongLine(song, idx, {
       withVoice,
       soundEnabled,
-      onEnd: () => setPlayingMode('none')
+      onWordChange: (wIdx) => setActiveWordIndex(wIdx),
+      onEnd: () => {
+        setPlayingMode('none')
+        setActiveWordIndex(-1)
+      }
     })
   }
 
   const handlePlayFullSong = (song: SongEntry, withVoice: boolean) => {
     resetFeedback()
+    setActiveWordIndex(0)
     setPlayingMode(withVoice ? 'song' : 'bgm')
     playFullSong(song, {
       withVoice,
       soundEnabled,
       onLineChange: (idx) => setLineIndex(idx),
-      onEnd: () => setPlayingMode('none')
+      onWordChange: (wIdx) => setActiveWordIndex(wIdx),
+      onEnd: () => {
+        setPlayingMode('none')
+        setActiveWordIndex(-1)
+      }
     })
   }
 
   const handleStopMusic = () => {
     stopSongPlayback()
     setPlayingMode('none')
+    setActiveWordIndex(-1)
   }
 
   const startListening = async () => {
@@ -242,7 +256,24 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
                 {singingNow ? '🎵' : passed ? <Check size={18} /> : idx + 1}
               </span>
               <div className="song-line-text">
-                <strong>{line.text}</strong>
+                <strong>
+                  {singingNow
+                    ? line.text.split(/\s+/).map((word, wIdx) => (
+                        <span
+                          key={wIdx}
+                          style={{
+                            color: wIdx === activeWordIndex ? '#d9487f' : undefined,
+                            background: wIdx === activeWordIndex ? '#fff0f6' : undefined,
+                            borderRadius: 4,
+                            padding: wIdx === activeWordIndex ? '0 3px' : undefined,
+                            marginRight: 5
+                          }}
+                        >
+                          {word}
+                        </span>
+                      ))
+                    : line.text}
+                </strong>
                 <small>{line.translation}</small>
               </div>
               <button
@@ -306,7 +337,18 @@ export default function SongsView({ soundEnabled, onExit }: SongsViewProps) {
 
         <div className="sentence-mic-actions">
           <button className="sound-button" onClick={() => handlePlayLine(selectedSong, lineIndex, true)}>
-            <Music size={22} /> 旋律唱这句
+            <Music size={22} /> 旋律演唱这句
+          </button>
+          <button
+            className="button secondary"
+            onClick={() => {
+              stopSongPlayback()
+              setPlayingMode('none')
+              setActiveWordIndex(-1)
+              speakText(currentLine.text, soundEnabled)
+            }}
+          >
+            <Volume2 size={20} /> 慢速读歌词
           </button>
           <button
             className={`mic-button ${listenState === 'listening' ? 'listening' : ''}`}

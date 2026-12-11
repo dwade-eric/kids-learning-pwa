@@ -1,13 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { pickSentenceRound, SENTENCES_PER_ROUND } from '../src/data/sentences'
 import { SONGS } from '../src/data/songs'
-import { lineDurationMs, NOTE_FREQUENCIES } from '../src/services/songPlayer'
+import { alignLyricsToNotes, lineDurationMs, NOTE_FREQUENCIES } from '../src/services/songPlayer'
 import {
   DEFAULT_ENGLISH_RATE,
   evaluateSentenceReading,
   formatRecognitionError,
+  LISTENING_ENGLISH_RATE,
+  LISTENING_SLOW_RATE,
   matchesWord,
   normalizeTranscript,
+  SENTENCE_PASS_THRESHOLD,
   SLOW_ENGLISH_RATE,
   startSpeechRecognitionSession
 } from '../src/services/speech'
@@ -34,7 +37,8 @@ describe('speech matching', () => {
     expect(matchesWord(entry, 'orange')).toBe(false)
   })
 
-  it('passes accurate sentence readings and rejects inaccurate or incomplete ones', () => {
+  it('passes sentence readings at >= 40% accuracy and rejects readings below 40%', () => {
+    expect(SENTENCE_PASS_THRESHOLD).toBe(0.4)
     expect(evaluateSentenceReading('I like red apples.', ['i like red apples'])).toEqual({
       passed: true,
       accuracy: 100,
@@ -45,8 +49,16 @@ describe('speech matching', () => {
       accuracy: 100
     })
     expect(evaluateSentenceReading('I like red apples.', ['I like apples'])).toMatchObject({
-      passed: false,
+      passed: true,
       accuracy: 75
+    })
+    expect(evaluateSentenceReading('I like red apples today.', ['I like'])).toMatchObject({
+      passed: true,
+      accuracy: 40
+    })
+    expect(evaluateSentenceReading('I like red apples.', ['apples'])).toMatchObject({
+      passed: false,
+      accuracy: 25
     })
     expect(evaluateSentenceReading('The cat is cute.', ['hello world'])).toMatchObject({
       passed: false,
@@ -73,6 +85,8 @@ describe('speech matching', () => {
         expect(line.translation.length).toBeGreaterThan(0)
         expect(line.notes.length).toBeGreaterThan(0)
         expect(lineDurationMs(line.notes, song.bpm)).toBeGreaterThan(0)
+        const aligned = alignLyricsToNotes(line.text, line.notes)
+        expect(aligned).toHaveLength(line.notes.length)
         line.notes.forEach(([noteName, beats]) => {
           expect(NOTE_FREQUENCIES[noteName]).toBeGreaterThan(0)
           expect(beats).toBeGreaterThan(0)
@@ -81,9 +95,11 @@ describe('speech matching', () => {
     })
   })
 
-  it('uses child-friendly slow English TTS rates and clear error messages', () => {
+  it('uses child-friendly slow English TTS rates (with 0.5x listening detective rate) and clear error messages', () => {
     expect(DEFAULT_ENGLISH_RATE).toBeCloseTo(0.33, 2)
     expect(SLOW_ENGLISH_RATE).toBeLessThan(DEFAULT_ENGLISH_RATE)
+    expect(LISTENING_ENGLISH_RATE).toBeCloseTo(DEFAULT_ENGLISH_RATE * 0.5, 3)
+    expect(LISTENING_SLOW_RATE).toBeCloseTo(SLOW_ENGLISH_RATE * 0.5, 3)
     expect(formatRecognitionError('network')).toContain('Safari')
     expect(formatRecognitionError('not-allowed')).toContain('麦克风权限')
   })

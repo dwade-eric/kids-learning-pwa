@@ -37,6 +37,9 @@ declare global {
 
 export const DEFAULT_ENGLISH_RATE = 0.33
 export const SLOW_ENGLISH_RATE = 0.24
+export const LISTENING_ENGLISH_RATE = Number((DEFAULT_ENGLISH_RATE * 0.5).toFixed(3))
+export const LISTENING_SLOW_RATE = Number((SLOW_ENGLISH_RATE * 0.5).toFixed(3))
+export const SENTENCE_PASS_THRESHOLD = 0.4
 
 export function normalizeTranscript(value: string) {
   return value.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').trim().replace(/\s+/g, ' ')
@@ -111,7 +114,7 @@ export function evaluateSentenceReading(expectedSentence: string, transcripts: s
   }
 
   return {
-    passed: bestAccuracy >= 0.85,
+    passed: bestAccuracy >= SENTENCE_PASS_THRESHOLD,
     accuracy: Math.round(bestAccuracy * 100),
     bestTranscript: bestTranscript.trim()
   }
