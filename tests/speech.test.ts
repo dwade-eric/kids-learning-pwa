@@ -1,15 +1,19 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pickSentenceRound, SENTENCES_PER_ROUND } from '../src/data/sentences'
 import { SONGS } from '../src/data/songs'
 import { alignLyricsToNotes, lineDurationMs, NOTE_FREQUENCIES } from '../src/services/songPlayer'
 import {
   DEFAULT_ENGLISH_RATE,
+  DEFAULT_SPEECH_AUTO_FINISH_DELAY_MS,
+  DEFAULT_SPEECH_MAX_DURATION_MS,
+  DEFAULT_SPEECH_SILENCE_TIMEOUT_MS,
   evaluateSentenceReading,
   formatRecognitionError,
   LISTENING_ENGLISH_RATE,
   LISTENING_SLOW_RATE,
   matchesWord,
   normalizeTranscript,
+  SENTENCE_AUTO_FINISH_THRESHOLD,
   SENTENCE_PASS_THRESHOLD,
   SLOW_ENGLISH_RATE,
   startSpeechRecognitionSession
@@ -200,24 +204,53 @@ describe('speech recognition session', () => {
     expect(transcripts).toContain('Twinkle twinkle little star')
   })
 
-  it('auto-finishes immediately when expectedText is already matched', async () => {
-    const getInstance = installMockRecognition()
-    const session = startSpeechRecognitionSession({
-      expectedText: 'I like red apples.',
-      silenceTimeoutMs: 5000,
-      maxDurationMs: 10000
-    })
+  it('does not cut off early on a 40% partial match, and waits for a full match or silence timeout', async () => {
+    vi.useFakeTimers()
+    try {
+      expect(DEFAULT_SPEECH_SILENCE_TIMEOUT_MS).toBeGreaterThanOrEqual(4000)
+      expect(DEFAULT_SPEECH_MAX_DURATION_MS).toBeGreaterThanOrEqual(20000)
+      expect(SENTENCE_AUTO_FINISH_THRESHOLD).toBe(100)
 
-    const rec = getInstance()
-    rec.onresult?.({
-      results: {
-        length: 1,
-        0: { length: 1, isFinal: false, 0: { transcript: 'I like red apples' } }
-      }
-    } as unknown as SpeechRecognitionEvent)
+      const getInstance = installMockRecognition()
+      const session = startSpeechRecognitionSession({
+        expectedText: 'I like red apples today.',
+        silenceTimeoutMs: 4000,
+        maxDurationMs: 20000,
+        autoFinishDelayMs: DEFAULT_SPEECH_AUTO_FINISH_DELAY_MS
+      })
 
-    const transcripts = await session.promise
-    expect(rec.stopped).toBe(true)
-    expect(evaluateSentenceReading('I like red apples.', transcripts).passed).toBe(true)
+      const rec = getInstance()
+      // Partial 40% match ("I like") must NOT immediately stop recognition
+      rec.onresult?.({
+        results: {
+          length: 1,
+          0: { length: 1, isFinal: false, 0: { transcript: 'I like' } }
+        }
+      } as unknown as SpeechRecognitionEvent)
+
+      vi.advanceTimersByTime(2500)
+      expect(rec.stopped).toBe(false)
+
+      // Child finishes reading the rest of the sentence -> 100% match
+      rec.onresult?.({
+        results: {
+          length: 1,
+          0: { length: 1, isFinal: false, 0: { transcript: 'I like red apples today' } }
+        }
+      } as unknown as SpeechRecognitionEvent)
+
+      // Even on 100% match, wait for the brief settle delay before finishing
+      expect(rec.stopped).toBe(false)
+      vi.advanceTimersByTime(DEFAULT_SPEECH_AUTO_FINISH_DELAY_MS)
+
+      const transcripts = await session.promise
+      expect(rec.stopped).toBe(true)
+      expect(evaluateSentenceReading('I like red apples today.', transcripts)).toMatchObject({
+        passed: true,
+        accuracy: 100
+      })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -40,6 +40,10 @@ export const SLOW_ENGLISH_RATE = 0.24
 export const LISTENING_ENGLISH_RATE = Number((DEFAULT_ENGLISH_RATE * 0.5).toFixed(3))
 export const LISTENING_SLOW_RATE = Number((SLOW_ENGLISH_RATE * 0.5).toFixed(3))
 export const SENTENCE_PASS_THRESHOLD = 0.4
+export const SENTENCE_AUTO_FINISH_THRESHOLD = 100
+export const DEFAULT_SPEECH_SILENCE_TIMEOUT_MS = 4000
+export const DEFAULT_SPEECH_MAX_DURATION_MS = 20000
+export const DEFAULT_SPEECH_AUTO_FINISH_DELAY_MS = 800
 
 export function normalizeTranscript(value: string) {
   return value.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').trim().replace(/\s+/g, ' ')
@@ -212,6 +216,7 @@ export interface SpeechSessionOptions {
   onInterim?: (liveText: string) => void
   silenceTimeoutMs?: number
   maxDurationMs?: number
+  autoFinishDelayMs?: number
 }
 
 function collectCandidateTranscripts(results: SpeechRecognitionEvent['results']): string[] {
@@ -249,8 +254,9 @@ export function startSpeechRecognitionSession(options: SpeechSessionOptions = {}
   const {
     expectedText,
     onInterim,
-    silenceTimeoutMs = 2200,
-    maxDurationMs = 12000
+    silenceTimeoutMs = DEFAULT_SPEECH_SILENCE_TIMEOUT_MS,
+    maxDurationMs = DEFAULT_SPEECH_MAX_DURATION_MS,
+    autoFinishDelayMs = DEFAULT_SPEECH_AUTO_FINISH_DELAY_MS
   } = options
 
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
@@ -267,12 +273,15 @@ export function startSpeechRecognitionSession(options: SpeechSessionOptions = {}
   let cancelled = false
   let captured: string[] = []
   let silenceTimer: number | undefined
+  let autoFinishTimer: number | undefined
   let maxTimer: number | undefined
 
   const clearTimers = () => {
     window.clearTimeout(silenceTimer)
+    window.clearTimeout(autoFinishTimer)
     window.clearTimeout(maxTimer)
     silenceTimer = undefined
+    autoFinishTimer = undefined
     maxTimer = undefined
   }
 
@@ -338,12 +347,23 @@ export function startSpeechRecognitionSession(options: SpeechSessionOptions = {}
         captured = nextCandidates
         onInterim?.(nextCandidates[0])
 
-        if (expectedText && evaluateSentenceReading(expectedText, nextCandidates).passed) {
-          finish()
+        window.clearTimeout(autoFinishTimer)
+        autoFinishTimer = undefined
+        window.clearTimeout(silenceTimer)
+        silenceTimer = undefined
+
+        if (
+          expectedText
+          && evaluateSentenceReading(expectedText, nextCandidates).accuracy >= SENTENCE_AUTO_FINISH_THRESHOLD
+        ) {
+          if (autoFinishDelayMs <= 0) {
+            finish()
+          } else {
+            autoFinishTimer = window.setTimeout(finish, autoFinishDelayMs)
+          }
           return
         }
 
-        window.clearTimeout(silenceTimer)
         silenceTimer = window.setTimeout(finish, silenceTimeoutMs)
       }
     }

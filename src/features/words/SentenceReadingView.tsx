@@ -10,6 +10,9 @@ import {
   type SentenceEvaluation,
   type SpeechSessionHandle
 } from '../../services/speech'
+import { claimStamp } from '../../services/stamps'
+import { mediaAssetForStamp } from '../../assets/mediaAssets'
+import type { StampReward } from '../../types'
 
 type ListenState = 'idle' | 'listening' | 'passed' | 'retry' | 'error'
 
@@ -19,15 +22,19 @@ interface SentenceReadingViewProps {
 }
 
 export default function SentenceReadingView({ soundEnabled, onExit }: SentenceReadingViewProps) {
+  const [roundId, setRoundId] = useState(() => crypto.randomUUID())
   const [sentences, setSentences] = useState<SentenceEntry[]>(() => pickSentenceRound())
   const [index, setIndex] = useState(0)
   const [passedIds, setPassedIds] = useState<Set<string>>(() => new Set())
   const [completed, setCompleted] = useState(false)
+  const [completing, setCompleting] = useState(false)
+  const [stampReward, setStampReward] = useState<StampReward>()
   const [listenState, setListenState] = useState<ListenState>('idle')
   const [liveTranscript, setLiveTranscript] = useState('')
   const [evaluation, setEvaluation] = useState<SentenceEvaluation>()
   const [errorMessage, setErrorMessage] = useState('')
   const sessionRef = useRef<SpeechSessionHandle | null>(null)
+  const mounted = useRef(true)
 
   const current = sentences[index]
   const isCurrentPassed = current ? passedIds.has(current.id) : false
@@ -42,9 +49,13 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
     sessionRef.current?.finish()
   }
 
-  useEffect(() => () => {
-    cancelRecording()
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      cancelRecording()
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    }
   }, [])
 
   const resetSentenceFeedback = () => {
@@ -57,10 +68,26 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
 
   const startNewRound = () => {
     resetSentenceFeedback()
+    setRoundId(crypto.randomUUID())
     setSentences(pickSentenceRound())
     setIndex(0)
     setPassedIds(new Set())
     setCompleted(false)
+    setCompleting(false)
+    setStampReward(undefined)
+  }
+
+  const completeRound = async () => {
+    if (completing) return
+    setCompleting(true)
+    try {
+      const stamp = await claimStamp('english', `sentence:${roundId}`, true)
+      if (!mounted.current) return
+      setStampReward(stamp)
+      setCompleted(true)
+    } finally {
+      if (mounted.current) setCompleting(false)
+    }
   }
 
   const playPronunciation = () => {
@@ -127,7 +154,26 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
         <div className="result-stars" aria-hidden="true">★ ★ ★</div>
         <span className="eyebrow">句子跟读完成</span>
         <h2>{SENTENCES_PER_ROUND} / {SENTENCES_PER_ROUND}</h2>
-        <p>太棒了，7 个英语句子全部朗读准确通过！</p>
+        <p>太棒了，{SENTENCES_PER_ROUND} 个英语句子全部朗读准确通过！</p>
+        {stampReward && (
+          <div className={`stamp-reward ${stampReward.status}`}>
+            <span className="stamp-avatar-frame result-frame">
+              <img src={mediaAssetForStamp(stampReward.stampId)} alt="句子跟读印章" />
+            </span>
+            <span>
+              <strong>
+                {stampReward.status === 'claimed'
+                  ? `获得第 ${stampReward.stampId} 号英语印章！`
+                  : '本次未获得印章'}
+              </strong>
+              <small>
+                {stampReward.status === 'claimed'
+                  ? '已存入印章收集册'
+                  : '今日英语印章名额已用完'}
+              </small>
+            </span>
+          </div>
+        )}
         <div className="result-actions">
           <button className="button primary" onClick={startNewRound}>
             <RotateCcw size={20} /> 再来一轮（换 7 句）
@@ -236,8 +282,8 @@ export default function SentenceReadingView({ soundEnabled, onExit }: SentenceRe
         </button>
         <button
           className="button primary"
-          disabled={!isCurrentPassed}
-          onClick={() => (index === sentences.length - 1 ? setCompleted(true) : move(1))}
+          disabled={!isCurrentPassed || completing}
+          onClick={() => (index === sentences.length - 1 ? void completeRound() : move(1))}
         >
           {index === sentences.length - 1 ? '完成本轮' : '下一句'} <ChevronRight size={22} />
         </button>
