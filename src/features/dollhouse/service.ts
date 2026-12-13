@@ -301,7 +301,9 @@ export async function buyDollhouseItem(
   )
 }
 
-export async function sellDollhouseItem(itemId: string, _requestId: string = crypto.randomUUID()) {
+const processedSellRequestIds = new Set<string>()
+
+export async function sellDollhouseItem(itemId: string, requestId: string = crypto.randomUUID()) {
   const item = dollhouseItemById(itemId)
   if (!item) throw new Error('ITEM_NOT_FOUND')
 
@@ -310,24 +312,51 @@ export async function sellDollhouseItem(itemId: string, _requestId: string = cry
     [db.dollhouseState, db.dollhouseInventory, db.dollhousePlacements, db.candyWallet],
     async () => {
       const existing = await db.dollhouseInventory.get(itemId)
-      if (!existing || existing.ownedCount <= 0) throw new Error('ITEM_NOT_OWNED')
+      const state = await ensureStateInTransaction()
+      if (processedSellRequestIds.has(requestId)) {
+        const wallet = await db.candyWallet.get('primary')
+        return {
+          refund: 0,
+          inventoryRow: existing ?? {
+            itemId,
+            familyId: item.familyId,
+            variantIndex: item.variantIndex,
+            tier: item.tier,
+            ownedCount: 0,
+            placedCount: 0,
+            everOwned: true,
+            firstAcquiredAt: Date.now(),
+            updatedAt: Date.now()
+          },
+          state,
+          diamonds: state.diamonds ?? 0,
+          balance: wallet?.balance ?? 0
+        }
+      }
 
-      let placedCount = existing.placedCount
-      if (item.isSkin || existing.ownedCount <= existing.placedCount) {
-        const placements = await db.dollhousePlacements.where('itemId').equals(itemId).toArray()
-        if (item.isSkin && existing.ownedCount === 1) {
+      const placements = await db.dollhousePlacements.where('itemId').equals(itemId).toArray()
+      const currentOwned = existing
+        ? (item.isSkin ? existing.ownedCount : Math.max(existing.ownedCount, placements.length))
+        : (item.isSkin ? 0 : placements.length)
+      if (currentOwned <= 0) throw new Error('ITEM_NOT_OWNED')
+
+      // Always sell strictly 1 copy per call
+      const nextOwned = Math.max(0, currentOwned - 1)
+      let placedCount = placements.length
+      if (item.isSkin) {
+        if (nextOwned === 0 && placements.length > 0) {
           await db.dollhousePlacements.bulkDelete(placements.map((p) => p.slotId))
           placedCount = 0
-        } else if (placements.length > 0) {
-          const toRemove = placements.sort((a, b) => b.placedAt - a.placedAt)[0]
-          await db.dollhousePlacements.delete(toRemove.slotId)
-          placedCount = Math.max(0, placedCount - 1)
         }
+      } else if (placements.length > nextOwned && placements.length > 0) {
+        // Remove strictly 1 placement (most recently placed) when all remaining copies are placed
+        const toRemove = placements.sort((a, b) => b.placedAt - a.placedAt)[0]
+        await db.dollhousePlacements.delete(toRemove.slotId)
+        placedCount = Math.max(0, placements.length - 1)
       }
 
       const refund = dollhouseResalePrice(item.price)
       const now = Date.now()
-      const state = await ensureStateInTransaction()
       const nextDiamonds = (state.diamonds ?? 0) + refund
       const updatedState: DollhouseState = {
         ...state,
@@ -337,13 +366,18 @@ export async function sellDollhouseItem(itemId: string, _requestId: string = cry
       await db.dollhouseState.put(updatedState)
 
       const updatedRow: DollhouseInventoryRow = {
-        ...existing,
-        ownedCount: Math.max(0, existing.ownedCount - 1),
+        itemId,
+        familyId: existing?.familyId ?? item.familyId,
+        variantIndex: existing?.variantIndex ?? item.variantIndex,
+        tier: existing?.tier ?? item.tier,
+        ownedCount: nextOwned,
         placedCount,
         everOwned: true, // Preserve unlock history so sequential unlock chain never breaks
+        firstAcquiredAt: existing?.firstAcquiredAt ?? now,
         updatedAt: now
       }
       await db.dollhouseInventory.put(updatedRow)
+      processedSellRequestIds.add(requestId)
 
       const wallet = await db.candyWallet.get('primary')
       return {

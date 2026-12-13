@@ -90,7 +90,7 @@ type DrawerTab = 'storage' | 'shop' | 'level'
 
 type ConfirmAction =
   | { kind: 'buy'; item: DollhouseItem }
-  | { kind: 'sell'; item: DollhouseItem }
+  | { kind: 'sell'; item: DollhouseItem; ownedCount: number; requestId: string }
   | { kind: 'unlock-slot'; slot: SceneSlot; useTicket: boolean; cost: number }
   | { kind: 'expand-storage'; cost: number; nextCapacity: number }
   | { kind: 'play-playground'; item: DollhouseItem }
@@ -137,6 +137,7 @@ export default function DollhousePage() {
 
   const previewTimer = useRef<number>()
   const toastTimer = useRef<number>()
+  const busyRef = useRef(false)
 
   const notify = useCallback((msg: string) => {
     window.clearTimeout(toastTimer.current)
@@ -216,7 +217,8 @@ export default function DollhousePage() {
   }
 
   const runAction = async (fn: () => Promise<void>) => {
-    if (busy) return
+    if (busyRef.current) return
+    busyRef.current = true
     setBusy(true)
     try {
       await fn()
@@ -237,6 +239,7 @@ export default function DollhousePage() {
       else if (code === 'NO_UNPLACED_COPY') notify('这款都摆在场景里啦，没有闲置库存')
       else notify('操作没有完成，请再试一次')
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }
@@ -269,8 +272,8 @@ export default function DollhousePage() {
       })
     } else if (action.kind === 'sell') {
       void runAction(async () => {
-        const res = await sellDollhouseItem(action.item.id)
-        notify(`已回收「${action.item.name}」，返还 ${res.refund} 颗钻石`)
+        const res = await sellDollhouseItem(action.item.id, action.requestId)
+        notify(`已回收 1 件「${action.item.name}」（剩余 ${res.inventoryRow.ownedCount} 件），返还 ${res.refund} 颗钻石`)
       })
     } else if (action.kind === 'unlock-slot') {
       void runAction(async () => {
@@ -728,8 +731,13 @@ export default function DollhousePage() {
                           <button
                             className="button compact secondary"
                             disabled={busy}
-                            title={`回收返还 ${dollhouseResalePrice(item.price)} 钻石`}
-                            onClick={() => setConfirmAction({ kind: 'sell', item })}
+                            title={`回收 1 件返还 ${dollhouseResalePrice(item.price)} 钻石`}
+                            onClick={() => setConfirmAction({
+                              kind: 'sell',
+                              item,
+                              ownedCount: row.ownedCount,
+                              requestId: crypto.randomUUID()
+                            })}
                           >
                             <Trash2 size={14} /> {dollhouseResalePrice(item.price)} 钻
                           </button>
@@ -970,8 +978,13 @@ export default function DollhousePage() {
             {confirmAction.kind === 'sell' && (
               <>
                 <Tags size={34} />
-                <h2>确认回收「{confirmAction.item.name}」？</h2>
-                <p>回收将返还 {dollhouseResalePrice(confirmAction.item.price)} 颗钻石（按 1/3 售价折算，不足 1 钻按 1 钻计），已解锁的高级款式购买资格不会受影响。</p>
+                <h2>确认回收 1 件「{confirmAction.item.name}」？</h2>
+                <p>
+                  {confirmAction.ownedCount > 1
+                    ? `当前拥有 ${confirmAction.ownedCount} 件，本次仅回收 1 件（剩余 ${confirmAction.ownedCount - 1} 件），`
+                    : ''}
+                  回收将返还 {dollhouseResalePrice(confirmAction.item.price)} 颗钻石（按 1/3 售价折算，不足 1 钻按 1 钻计），已解锁的高级款式购买资格不会受影响。
+                </p>
               </>
             )}
             {confirmAction.kind === 'unlock-slot' && (
