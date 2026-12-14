@@ -13,6 +13,7 @@ import {
   type ParsedLearningBackup
 } from '../../services/db'
 import { getCandyBalance, grantCandyFromParent } from '../../services/economy'
+import { setBgmEnabled } from '../../services/bgm'
 import type { AppSettings, MathAnswer, MathSession, MathSettings } from '../../types'
 
 type Tab = 'history' | 'settings' | 'candy'
@@ -83,6 +84,7 @@ export default function ParentPage() {
     const next = { ...appSettings, ...patch }
     setAppSettings(next)
     document.documentElement.classList.toggle('reduce-motion', next.reducedMotion)
+    setBgmEnabled(next.soundEnabled)
     await saveSetting('app', next)
   }
 

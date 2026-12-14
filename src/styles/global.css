@@ -2937,3 +2937,33 @@ html.reduce-motion .animated-static-fallback { display: block; }
   flex-direction: column;
   align-items: center;
 }
+
+/* Floating BGM toggle button */
+.bgm-toggle-btn {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 120;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(46, 125, 82, 0.28);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--green, #2e7d52);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(20, 40, 30, 0.14);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+}
+.bgm-toggle-btn:hover {
+  transform: scale(1.06);
+  background: #ffffff;
+}
+.bgm-toggle-btn.muted {
+  color: #889690;
+  border-color: rgba(136, 150, 144, 0.3);
+  opacity: 0.78;
+}

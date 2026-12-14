@@ -1,4 +1,5 @@
 import type { MelodyNote, SongEntry } from '../data/songs'
+import { pushBgmSuspend } from './bgm'
 
 export const NOTE_FREQUENCIES: Record<string, number> = {
   G3: 196.0,
@@ -76,6 +77,7 @@ let sharedCtx: AudioContext | null = null
 let activePlaybackToken = 0
 let activeNodes: AudioScheduledSourceNode[] = []
 let activeTimers: number[] = []
+let releaseSongBgm: (() => void) | null = null
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
@@ -105,6 +107,8 @@ export function stopSongPlayback() {
     }
   }
   activeNodes = []
+  releaseSongBgm?.()
+  releaseSongBgm = null
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel()
   }
@@ -327,7 +331,10 @@ export function playSongLine(song: SongEntry, lineIdx: number, options: PlaySong
     return
   }
   const token = activePlaybackToken
+  releaseSongBgm = pushBgmSuspend()
   playLineWithSync(line, song.bpm, withVoice, token, onWordChange, () => {
+    releaseSongBgm?.()
+    releaseSongBgm = null
     onWordChange?.(-1)
     onEnd?.()
   })
@@ -341,10 +348,13 @@ export function playFullSong(song: SongEntry, options: PlaySongOptions = {}) {
     return
   }
   const token = activePlaybackToken
+  releaseSongBgm = pushBgmSuspend()
 
   const playNext = (idx: number) => {
     if (token !== activePlaybackToken) return
     if (idx >= song.lines.length) {
+      releaseSongBgm?.()
+      releaseSongBgm = null
       onWordChange?.(-1)
       onEnd?.()
       return

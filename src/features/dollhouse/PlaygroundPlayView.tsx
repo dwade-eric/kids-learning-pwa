@@ -10,6 +10,7 @@ import {
   type ForestAnimal
 } from './ForestVisitorArt'
 import { PLAYGROUND_PLAY_DURATION_SECONDS } from './service'
+import { bgmTrackForDollhouseItem, setActivityBgm } from '../../services/bgm'
 
 export { FOREST_ANIMALS, pickRandomForestAnimal, type ForestAnimal }
 
@@ -1616,6 +1617,13 @@ export default function PlaygroundPlayView({
       window.clearInterval(waveTimer)
     }
   }, [durationSeconds, item.id])
+
+  useEffect(() => {
+    setActivityBgm(bgmTrackForDollhouseItem(item.familyId))
+    return () => {
+      setActivityBgm(null)
+    }
+  }, [item.familyId])
 
   useEffect(() => {
     if (remaining <= 0) {

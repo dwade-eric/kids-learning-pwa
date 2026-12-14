@@ -1,4 +1,5 @@
 import type { WordEntry } from '../types'
+import { pushBgmSuspend } from './bgm'
 
 declare global {
   interface Window {
@@ -293,10 +294,13 @@ export function startSpeechRecognitionSession(options: SpeechSessionOptions = {}
     rejectPromise = reject
   })
 
+  const releaseBgm = pushBgmSuspend()
+
   const finalize = () => {
     if (settled) return
     settled = true
     clearTimers()
+    releaseBgm()
     if (cancelled) {
       rejectPromise(new Error('aborted'))
       return
@@ -376,6 +380,7 @@ export function startSpeechRecognitionSession(options: SpeechSessionOptions = {}
       }
       settled = true
       clearTimers()
+      releaseBgm()
       rejectPromise(new Error(event.error || 'unknown'))
     }
 
@@ -388,6 +393,7 @@ export function startSpeechRecognitionSession(options: SpeechSessionOptions = {}
   } catch (error) {
     settled = true
     clearTimers()
+    releaseBgm()
     rejectPromise(error instanceof Error ? error : new Error('start-failed'))
   }
 
