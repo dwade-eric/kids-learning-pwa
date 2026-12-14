@@ -2938,17 +2938,89 @@ html.reduce-motion .animated-static-fallback { display: block; }
   align-items: center;
 }
 
-/* Floating BGM toggle button */
-.bgm-toggle-btn {
+/* Floating BGM controls & track switcher */
+.bgm-controls {
   position: fixed;
   right: 14px;
   bottom: 14px;
   z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.bgm-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bgm-switch-btn {
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(46, 125, 82, 0.28);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--green, #2e7d52);
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(20, 40, 30, 0.14);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.bgm-switch-btn:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+.bgm-switch-btn svg.rotated {
+  transform: rotate(180deg);
+}
+.bgm-picker-menu {
+  min-width: 152px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(46, 125, 82, 0.22);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 26px rgba(20, 40, 30, 0.18);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bgm-picker-item {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #294036;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.bgm-picker-item:hover {
+  background: rgba(46, 125, 82, 0.08);
+}
+.bgm-picker-item.active {
+  background: rgba(46, 125, 82, 0.14);
+  color: var(--green, #2e7d52);
+  font-weight: 700;
+}
+.bgm-toggle-btn {
   width: 40px;
   height: 40px;
   border-radius: 999px;
   border: 1.5px solid rgba(46, 125, 82, 0.28);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   color: var(--green, #2e7d52);
   display: inline-flex;
   align-items: center;

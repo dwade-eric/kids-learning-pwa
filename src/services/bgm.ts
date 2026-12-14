@@ -1,5 +1,7 @@
+export type MainBgmTrack = 'main' | 'main-starlight' | 'main-sunny'
+
 export type BgmTrack =
-  | 'main'
+  | MainBgmTrack
   | 'dollhouse'
   | 'dressup'
   | 'sleep'
@@ -35,6 +37,22 @@ interface TrackDefinition {
   steps: StepNote[]
 }
 
+export const MAIN_BGM_OPTIONS: readonly { id: MainBgmTrack; label: string }[] = [
+  { id: 'main', label: '乐园冒险' },
+  { id: 'main-starlight', label: '星光童话' },
+  { id: 'main-sunny', label: '阳光派对' }
+]
+
+const EXERCISE_ROUTES = new Set([
+  '/math',
+  '/words',
+  '/sudoku',
+  '/poetry',
+  '/counting',
+  '/pattern',
+  '/memory'
+])
+
 const NOTE_HZ: Record<string, number> = {
   C3: 130.81, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.0, G3: 196.0, Ab3: 207.65, A3: 220.0, Bb3: 233.08, B3: 246.94,
   C4: 261.63, Cs4: 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.0, Ab4: 415.3, A4: 440.0, Bb4: 466.16, B4: 493.88,
@@ -42,7 +60,7 @@ const NOTE_HZ: Record<string, number> = {
   C6: 1046.5
 }
 
-// 1. Main Adventure Game BGM — cheerful C-major Nintendo/Kirby-style upbeat tune
+// 1a. Main Track 1: 乐园冒险 — cheerful C-major Nintendo/Kirby-style upbeat tune
 const MAIN_STEPS: StepNote[] = [
   { lead: 'E5', arp: 'C4', bass: 'C3' }, { lead: 'G5', arp: 'E4' }, { lead: 'A5', arp: 'G4', bass: 'G3' }, { lead: 'G5', arp: 'E4' },
   { lead: 'E5', arp: 'C4', bass: 'C3' }, { lead: 'C5', arp: 'E4' }, { lead: 'D5', arp: 'G4', bass: 'G3' }, { arp: 'E4' },
@@ -52,6 +70,30 @@ const MAIN_STEPS: StepNote[] = [
   { lead: 'G5', arp: 'C4', bass: 'F3' }, { lead: 'F5', arp: 'F4' }, { lead: 'E5', arp: 'A4', bass: 'C3' }, { lead: 'D5', arp: 'G4' },
   { lead: 'C5', arp: 'E4', bass: 'F3' }, { lead: 'D5', arp: 'A4' }, { lead: 'E5', arp: 'G4', bass: 'G3' }, { lead: 'G5', arp: 'B4' },
   { lead: 'C5', arp: 'C4', bass: 'C3' }, { arp: 'E4' }, { lead: 'C5', arp: 'G4', bass: 'G3' }, { arp: 'E4' }
+]
+
+// 1b. Main Track 2: 星光童话 — dreamy F-major fantasy RPG starlight melody
+const MAIN_STARLIGHT_STEPS: StepNote[] = [
+  { lead: 'C5', arp: 'F4', bass: 'F3' }, { arp: 'A4' }, { lead: 'F5', arp: 'C5', bass: 'C3' }, { lead: 'E5', arp: 'A4' },
+  { lead: 'D5', arp: 'Bb4', bass: 'Bb3' }, { lead: 'C5', arp: 'F4' }, { lead: 'A4', arp: 'D4', bass: 'F3' }, { arp: 'C5' },
+  { lead: 'Bb4', arp: 'G4', bass: 'G3' }, { lead: 'D5', arp: 'Bb4' }, { lead: 'C5', arp: 'E4', bass: 'C3' }, { lead: 'A4', arp: 'G4' },
+  { lead: 'G4', arp: 'C4', bass: 'C3' }, { lead: 'A4', arp: 'E4' }, { lead: 'C5', arp: 'G4', bass: 'G3' }, { arp: 'Bb4' },
+  { lead: 'A4', arp: 'F4', bass: 'F3' }, { lead: 'C5', arp: 'A4' }, { lead: 'G5', arp: 'C5', bass: 'A3' }, { lead: 'F5', arp: 'A4' },
+  { lead: 'E5', arp: 'G4', bass: 'Bb3' }, { lead: 'D5', arp: 'Bb4' }, { lead: 'C5', arp: 'F4', bass: 'F3' }, { lead: 'A4', arp: 'C5' },
+  { lead: 'G4', arp: 'Bb4', bass: 'G3' }, { lead: 'A4', arp: 'D5' }, { lead: 'Bb4', arp: 'G4', bass: 'C3' }, { lead: 'G4', arp: 'E4' },
+  { lead: 'F4', arp: 'F4', bass: 'F3' }, { arp: 'A4' }, { lead: 'C5', arp: 'C5', bass: 'C3' }, { arp: 'A4' }
+]
+
+// 1c. Main Track 3: 阳光派对 — bouncy G-major sunny island game party theme
+const MAIN_SUNNY_STEPS: StepNote[] = [
+  { lead: 'G5', arp: 'G4', bass: 'G3' }, { lead: 'E5', arp: 'B4' }, { lead: 'D5', arp: 'D5', bass: 'D3' }, { lead: 'B4', arp: 'G4' },
+  { lead: 'C5', arp: 'C4', bass: 'C3' }, { lead: 'E5', arp: 'G4' }, { lead: 'G5', arp: 'C5', bass: 'G3' }, { lead: 'E5', arp: 'G4' },
+  { lead: 'Fs5', arp: 'D4', bass: 'D3' }, { lead: 'D5', arp: 'A4' }, { lead: 'E5', arp: 'Fs4', bass: 'A3' }, { lead: 'C5', arp: 'A4' },
+  { lead: 'B4', arp: 'G4', bass: 'G3' }, { lead: 'D5', arp: 'B4' }, { lead: 'G5', arp: 'D5', bass: 'D3' }, { arp: 'B4' },
+  { lead: 'A5', arp: 'E4', bass: 'C3' }, { lead: 'G5', arp: 'G4' }, { lead: 'E5', arp: 'C5', bass: 'G3' }, { lead: 'G5', arp: 'E4' },
+  { lead: 'Fs5', arp: 'D4', bass: 'D3' }, { lead: 'E5', arp: 'A4' }, { lead: 'D5', arp: 'Fs4', bass: 'G3' }, { lead: 'B4', arp: 'G4' },
+  { lead: 'C5', arp: 'E4', bass: 'A3' }, { lead: 'D5', arp: 'G4' }, { lead: 'E5', arp: 'A4', bass: 'D3' }, { lead: 'Fs5', arp: 'D5' },
+  { lead: 'G5', arp: 'G4', bass: 'G3' }, { arp: 'B4' }, { lead: 'G5', arp: 'D5', bass: 'D3' }, { arp: 'B4' }
 ]
 
 // 2. Dollhouse Cozy Home BGM — warm F-major music-box / marimba home theme
@@ -137,6 +179,36 @@ export const BGM_TRACKS: Record<BgmTrack, TrackDefinition> = {
     filterHz: 2400,
     leadGate: 0.78,
     steps: MAIN_STEPS
+  },
+  'main-starlight': {
+    id: 'main-starlight',
+    label: '星光童话',
+    bpm: 108,
+    stepsPerBeat: 2,
+    leadWave: 'sine',
+    arpWave: 'triangle',
+    bassWave: 'sine',
+    leadGain: 0.4,
+    arpGain: 0.17,
+    bassGain: 0.25,
+    filterHz: 2200,
+    leadGate: 0.88,
+    steps: MAIN_STARLIGHT_STEPS
+  },
+  'main-sunny': {
+    id: 'main-sunny',
+    label: '阳光派对',
+    bpm: 134,
+    stepsPerBeat: 2,
+    leadWave: 'triangle',
+    arpWave: 'square',
+    bassWave: 'triangle',
+    leadGain: 0.42,
+    arpGain: 0.08,
+    bassGain: 0.28,
+    filterHz: 2600,
+    leadGate: 0.72,
+    steps: MAIN_SUNNY_STEPS
   },
   dollhouse: {
     id: 'dollhouse',
@@ -230,43 +302,15 @@ export const BGM_TRACKS: Record<BgmTrack, TrackDefinition> = {
   }
 }
 
-export function bgmTrackForRoute(path: string): BgmTrack {
-  const normalized = path.replace(/\/+$/, '') || '/'
-  if (normalized === '/dollhouse') return 'dollhouse'
-  if (normalized === '/dress-up') return 'dressup'
-  return 'main'
-}
-
-export function bgmTrackForDollhouseItem(familyId: string): BgmTrack {
-  if (familyId === 'bed' || familyId === 'hammock-tent') return 'sleep'
-  if (familyId === 'swimming-pool') return 'swim'
-  if (familyId === 'bathtub') return 'bath'
-  return 'playground'
-}
-
 const BGM_MUTE_STORAGE_KEY = 'kids-learning-bgm-muted'
+const BGM_MAIN_TRACK_STORAGE_KEY = 'kids-learning-bgm-main-track'
 const MASTER_VOLUME = 0.14
 const LOOKAHEAD_MS = 80
 const SCHEDULE_AHEAD_SEC = 0.22
 
-type BgmListener = (state: { track: BgmTrack; enabled: boolean; muted: boolean; playing: boolean }) => void
-
-let ctx: AudioContext | null = null
-let masterGain: GainNode | null = null
-let filterNode: BiquadFilterNode | null = null
-let schedulerId: number | undefined
-let nextNoteTime = 0
-let currentStep = 0
-let playingTrack: BgmTrack | null = null
-
-let routeTrack: BgmTrack = 'main'
-let activityTrack: BgmTrack | null = null
-let soundEnabled = true
-let userMuted = loadMutedPreference()
-let suspendedCount = 0
-let pageHidden = typeof document !== 'undefined' ? document.visibilityState === 'hidden' : false
-let listenersSetup = false
-const subscribers = new Set<BgmListener>()
+function isValidMainTrack(value: string | null): value is MainBgmTrack {
+  return value === 'main' || value === 'main-starlight' || value === 'main-sunny'
+}
 
 function loadMutedPreference(): boolean {
   try {
@@ -286,20 +330,92 @@ function saveMutedPreference(muted: boolean) {
   }
 }
 
-export function getActiveBgmTrack(): BgmTrack {
+function loadMainTrackPreference(): MainBgmTrack {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem(BGM_MAIN_TRACK_STORAGE_KEY)
+      if (isValidMainTrack(saved)) return saved
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'main'
+}
+
+function saveMainTrackPreference(track: MainBgmTrack) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(BGM_MAIN_TRACK_STORAGE_KEY, track)
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+let selectedMainTrack: MainBgmTrack = loadMainTrackPreference()
+let currentRoutePath = '/'
+let routeTrack: BgmTrack | null = selectedMainTrack
+let activityTrack: BgmTrack | null = null
+let soundEnabled = true
+let userMuted = loadMutedPreference()
+let suspendedCount = 0
+let pageHidden = typeof document !== 'undefined' ? document.visibilityState === 'hidden' : false
+let listenersSetup = false
+
+export function bgmTrackForRoute(path: string, mainTrack: MainBgmTrack = selectedMainTrack): BgmTrack | null {
+  const normalized = path.replace(/\/+$/, '') || '/'
+  if (EXERCISE_ROUTES.has(normalized)) return null
+  if (normalized === '/dollhouse') return 'dollhouse'
+  if (normalized === '/dress-up') return 'dressup'
+  return mainTrack
+}
+
+export function bgmTrackForDollhouseItem(familyId: string): BgmTrack {
+  if (familyId === 'bed' || familyId === 'hammock-tent') return 'sleep'
+  if (familyId === 'swimming-pool') return 'swim'
+  if (familyId === 'bathtub') return 'bath'
+  return 'playground'
+}
+
+export interface BgmState {
+  track: BgmTrack | null
+  mainTrack: MainBgmTrack
+  enabled: boolean
+  muted: boolean
+  playing: boolean
+}
+
+type BgmListener = (state: BgmState) => void
+
+let ctx: AudioContext | null = null
+let masterGain: GainNode | null = null
+let filterNode: BiquadFilterNode | null = null
+let schedulerId: number | undefined
+let nextNoteTime = 0
+let currentStep = 0
+let playingTrack: BgmTrack | null = null
+const subscribers = new Set<BgmListener>()
+
+export function getActiveBgmTrack(): BgmTrack | null {
   return activityTrack ?? routeTrack
+}
+
+export function getSelectedMainBgm(): MainBgmTrack {
+  return selectedMainTrack
 }
 
 export function isBgmMuted(): boolean {
   return userMuted
 }
 
-export function getBgmState() {
+export function getBgmState(): BgmState {
+  const active = getActiveBgmTrack()
   return {
-    track: getActiveBgmTrack(),
+    track: active,
+    mainTrack: selectedMainTrack,
     enabled: soundEnabled,
     muted: userMuted,
-    playing: Boolean(schedulerId) && !pageHidden && soundEnabled && !userMuted && suspendedCount === 0
+    playing: Boolean(active && schedulerId) && !pageHidden && soundEnabled && !userMuted && suspendedCount === 0
   }
 }
 
@@ -369,7 +485,9 @@ function scheduleVoice(
 
 function schedulerTick() {
   if (!ctx || !filterNode || ctx.state !== 'running') return
-  const track = BGM_TRACKS[getActiveBgmTrack()]
+  const active = getActiveBgmTrack()
+  if (!active) return
+  const track = BGM_TRACKS[active]
   const stepSec = 60 / track.bpm / track.stepsPerBeat
 
   while (nextNoteTime < ctx.currentTime + SCHEDULE_AHEAD_SEC) {
@@ -422,12 +540,12 @@ function stopScheduler() {
 }
 
 function shouldPlay(): boolean {
-  return soundEnabled && !userMuted && suspendedCount === 0 && !pageHidden
+  return Boolean(getActiveBgmTrack()) && soundEnabled && !userMuted && suspendedCount === 0 && !pageHidden
 }
 
 function syncPlayback() {
   const desiredTrack = getActiveBgmTrack()
-  if (!shouldPlay()) {
+  if (!shouldPlay() || !desiredTrack) {
     stopScheduler()
     if (ctx && masterGain && ctx.state === 'running') {
       const now = ctx.currentTime
@@ -467,7 +585,6 @@ function syncPlayback() {
 
   if (audioCtx.state === 'running') {
     if (trackChanged) {
-      // Soft crossfade dip on track switch
       masterGain.gain.cancelScheduledValues(now)
       masterGain.gain.setValueAtTime(Math.max(0.001, masterGain.gain.value), now)
       masterGain.gain.linearRampToValueAtTime(0.01, now + 0.06)
@@ -520,9 +637,21 @@ export function initBgm() {
 }
 
 export function setRouteBgm(path: string) {
-  const next = bgmTrackForRoute(path)
+  currentRoutePath = path
+  const next = bgmTrackForRoute(path, selectedMainTrack)
   if (routeTrack === next) return
   routeTrack = next
+  syncPlayback()
+}
+
+export function selectMainBgm(track: MainBgmTrack) {
+  selectedMainTrack = track
+  saveMainTrackPreference(track)
+  if (userMuted) {
+    userMuted = false
+    saveMutedPreference(false)
+  }
+  routeTrack = bgmTrackForRoute(currentRoutePath, selectedMainTrack)
   syncPlayback()
 }
 
@@ -557,8 +686,16 @@ export function pushBgmSuspend(): () => void {
   }
 }
 
+export function reloadBgmPreferencesForTest() {
+  selectedMainTrack = loadMainTrackPreference()
+  userMuted = loadMutedPreference()
+  routeTrack = bgmTrackForRoute(currentRoutePath, selectedMainTrack)
+}
+
 export function resetBgmForTest() {
   stopScheduler()
+  selectedMainTrack = 'main'
+  currentRoutePath = '/'
   routeTrack = 'main'
   activityTrack = null
   soundEnabled = true
@@ -567,4 +704,12 @@ export function resetBgmForTest() {
   pageHidden = false
   playingTrack = null
   currentStep = 0
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(BGM_MAIN_TRACK_STORAGE_KEY)
+      localStorage.removeItem(BGM_MUTE_STORAGE_KEY)
+    }
+  } catch {
+    // ignore
+  }
 }

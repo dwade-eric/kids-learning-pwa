@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Music, RefreshCw, VolumeX } from 'lucide-react'
+import { ArrowLeft, Check, ChevronUp, Music, RefreshCw, VolumeX } from 'lucide-react'
 import HomePage from './HomePage'
 import MathPage from '../features/math/MathPage'
 import WordsPage from '../features/words/WordsPage'
@@ -14,6 +14,8 @@ import {
   BGM_TRACKS,
   getBgmState,
   initBgm,
+  MAIN_BGM_OPTIONS,
+  selectMainBgm,
   setBgmEnabled,
   setRouteBgm,
   subscribeBgm,
@@ -26,6 +28,7 @@ export default function App() {
   const [updateReady, setUpdateReady] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [bgmState, setBgmState] = useState(getBgmState)
+  const [bgmMenuOpen, setBgmMenuOpen] = useState(false)
 
   useEffect(() => {
     const updatePath = () => setPath(getPath())
@@ -42,6 +45,7 @@ export default function App() {
 
   useEffect(() => {
     setRouteBgm(path)
+    setBgmMenuOpen(false)
   }, [path])
 
   useEffect(() => {
@@ -74,16 +78,56 @@ export default function App() {
           path === '/dollhouse' ? <DollhousePage /> :
           <HomePage />}
       </main>
-      {bgmState.enabled && (
-        <button
-          type="button"
-          className={`bgm-toggle-btn ${bgmState.muted ? 'muted' : ''}`}
-          onClick={() => toggleBgmMuted()}
-          title={bgmState.muted ? '开启背景音乐' : `背景音乐：${BGM_TRACKS[bgmState.track].label}（点击静音）`}
-          aria-label={bgmState.muted ? '开启背景音乐' : `关闭背景音乐（当前：${BGM_TRACKS[bgmState.track].label}）`}
-        >
-          {bgmState.muted ? <VolumeX size={18} /> : <Music size={18} />}
-        </button>
+      {bgmState.enabled && bgmState.track && (
+        <div className="bgm-controls">
+          {path === '/' && bgmMenuOpen && (
+            <div className="bgm-picker-menu" role="menu" aria-label="选择背景音乐">
+              {MAIN_BGM_OPTIONS.map((option, idx) => {
+                const active = bgmState.mainTrack === option.id
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    className={`bgm-picker-item ${active ? 'active' : ''}`}
+                    onClick={() => {
+                      selectMainBgm(option.id)
+                      setBgmMenuOpen(false)
+                    }}
+                  >
+                    <span>{idx + 1}. {option.label}</span>
+                    {active && <Check size={15} />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <div className="bgm-controls-row">
+            {path === '/' && (
+              <button
+                type="button"
+                className="bgm-switch-btn"
+                onClick={() => setBgmMenuOpen((open) => !open)}
+                aria-expanded={bgmMenuOpen}
+                aria-label="切换背景音乐"
+              >
+                <Music size={16} />
+                <span>{BGM_TRACKS[bgmState.mainTrack].label}</span>
+                <ChevronUp size={15} className={bgmMenuOpen ? 'rotated' : ''} />
+              </button>
+            )}
+            <button
+              type="button"
+              className={`bgm-toggle-btn ${bgmState.muted ? 'muted' : ''}`}
+              onClick={() => toggleBgmMuted()}
+              title={bgmState.muted ? '开启背景音乐' : `背景音乐：${BGM_TRACKS[bgmState.track].label}（点击静音）`}
+              aria-label={bgmState.muted ? '开启背景音乐' : `关闭背景音乐（当前：${BGM_TRACKS[bgmState.track].label}）`}
+            >
+              {bgmState.muted ? <VolumeX size={18} /> : <Music size={18} />}
+            </button>
+          </div>
+        </div>
       )}
       {updateReady && (
         <div className="update-banner" role="status">
