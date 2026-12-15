@@ -55,6 +55,7 @@ import {
 } from './catalog'
 import DollhouseItemGraphic from './DollhouseItemGraphic'
 import DollhouseScene from './DollhouseScene'
+import ChristmasFestivalView from './ChristmasFestivalView'
 import GachaModal from './GachaModal'
 import PlaygroundPlayView from './PlaygroundPlayView'
 import type { GachaRollOutcome } from './gachaEngine'
@@ -70,18 +71,22 @@ import {
   PLAYGROUND_PLAY_COST,
   PLAYGROUND_PLAY_DURATION_SECONDS,
   buyDollhouseItem,
+  claimChristmasFestivalGift,
   createInitialDollhouseState,
   drawDollhouseGacha,
   exchangeCandyForDiamonds,
   expandStorageBox,
   getFacilityInteraction,
   getVariantStatus,
+  hasUsedChristmasFestivalToday,
   loadDollhouseState,
   placeFreeDollhouseItem,
   playPlaygroundFacility,
   removeDollhousePlacement,
+  resetChristmasFestivalToday,
   sellDollhouseItem,
   setDollhouseWeather,
+  startChristmasFestival,
   unlockPlacementSlot,
   updateDollhousePlacementTransform
 } from './service'
@@ -127,6 +132,7 @@ export default function DollhousePage() {
   const [exchangeAmount, setExchangeAmount] = useState('2')
   const [gachaOpen, setGachaOpen] = useState(false)
   const [activePlayItem, setActivePlayItem] = useState<DollhouseItem>()
+  const [activeFestivalItem, setActiveFestivalItem] = useState<DollhouseItem>()
   const [avatarAppearance, setAvatarAppearance] = useState<AvatarAppearance>({
     id: 'primary',
     equipped: {},
@@ -159,7 +165,17 @@ export default function DollhousePage() {
   }, [])
 
   useEffect(() => {
-    void refresh()
+    const init = async () => {
+      const hasReset =
+        window.location.search.includes('resetFestival=1') ||
+        window.location.hash.includes('resetFestival=1')
+      if (import.meta.env.DEV && hasReset) {
+        await resetChristmasFestivalToday()
+        window.history.replaceState(null, '', '/#/dollhouse')
+      }
+      await refresh()
+    }
+    void init()
     return () => {
       window.clearTimeout(previewTimer.current)
       window.clearTimeout(toastTimer.current)
@@ -177,6 +193,7 @@ export default function DollhousePage() {
   const levelConfig = levelForCozyScore(state.cozyScore)
   const nextLevel = nextLevelFor(levelConfig.level)
   const nextStorageCost = STORAGE_EXPANSION_COSTS[state.storageExpandTier]
+  const festivalUsedToday = hasUsedChristmasFestivalToday(state)
 
   const navigateTo = (target: DollhouseSceneId) => {
     window.clearTimeout(previewTimer.current)
@@ -226,6 +243,7 @@ export default function DollhousePage() {
     } catch (error) {
       const code = error instanceof Error ? error.message : ''
       if (code === 'INSUFFICIENT_CANDY') notify('糖果还不够，去完成学习挑战吧！')
+      else if (code === 'DAILY_FESTIVAL_LIMIT_REACHED') notify('今天已经过完圣诞节啦，明天再来找圣诞老人吧！')
       else if (code === 'INSUFFICIENT_DIAMONDS_AND_CANDY') notify('钻石和糖果都不够啦，去完成学习挑战赚取糖果吧！')
       else if (code === 'INSUFFICIENT_DIAMONDS') {
         notify(`钻石不够啦，先用糖果兑换钻石吧（1 钻石 = ${DIAMOND_CANDY_RATE} 糖果）`)
@@ -287,6 +305,13 @@ export default function DollhousePage() {
       })
     } else if (action.kind === 'play-playground') {
       void runAction(async () => {
+        if (action.item.familyId === 'santa-claus') {
+          await startChristmasFestival(action.item.id)
+          setDrawerTab(null)
+          setSelectedPlacementId(undefined)
+          setActiveFestivalItem(action.item)
+          return
+        }
         await playPlaygroundFacility(action.item.id)
         setDrawerTab(null)
         setSelectedPlacementId(undefined)
@@ -501,6 +526,8 @@ export default function DollhousePage() {
                   <Bath size={15} />
                 ) : interaction.kind === 'swim' ? (
                   <Waves size={15} />
+                ) : interaction.kind === 'christmas-festival' ? (
+                  <Gift size={15} />
                 ) : (
                   <Play size={15} fill="currentColor" />
                 )}
@@ -1007,6 +1034,7 @@ export default function DollhousePage() {
             )}
             {confirmAction.kind === 'play-playground' && (() => {
               const interaction = getFacilityInteraction(confirmAction.item)
+              const isFestival = interaction?.kind === 'christmas-festival'
               return (
                 <>
                   {interaction?.kind === 'sleep' || interaction?.kind === 'hammock-sleep' ? (
@@ -1015,6 +1043,8 @@ export default function DollhousePage() {
                     <Bath size={34} />
                   ) : interaction?.kind === 'swim' ? (
                     <Waves size={34} />
+                  ) : isFestival ? (
+                    <Gift size={34} />
                   ) : (
                     <Play size={34} />
                   )}
@@ -1022,6 +1052,11 @@ export default function DollhousePage() {
                   <p>
                     将花费 <strong>{interaction?.cost ?? PLAYGROUND_PLAY_COST}</strong> 颗糖果，{interaction?.confirmDesc ?? `由你当前变装商城的公主形象畅玩 ${PLAYGROUND_PLAY_DURATION_SECONDS} 秒专属动画！`}
                   </p>
+                  {isFestival && (
+                    <p style={{ color: festivalUsedToday ? '#c92a42' : '#2d7a46', fontWeight: 700, marginTop: 4 }}>
+                      {festivalUsedToday ? '今天已经过完圣诞节啦，明天再来吧！' : '今日剩余次数：1 / 1 次'}
+                    </p>
+                  )}
                 </>
               )
             })()}
@@ -1029,19 +1064,38 @@ export default function DollhousePage() {
               <button className="button secondary" onClick={() => setConfirmAction(undefined)}>取消</button>
               <button
                 className={confirmAction.kind === 'sell' ? 'button danger' : 'button primary'}
-                disabled={busy}
+                disabled={
+                  busy ||
+                  (confirmAction.kind === 'play-playground' &&
+                    confirmAction.item.familyId === 'santa-claus' &&
+                    festivalUsedToday)
+                }
                 onClick={executeConfirm}
               >
-                确认
+                {confirmAction.kind === 'play-playground' &&
+                confirmAction.item.familyId === 'santa-claus' &&
+                festivalUsedToday
+                  ? '今日已过节'
+                  : '确认'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Candy -> Diamond Exchange Modal */}
+      {/* Direct Visual Gacha Machine Modal */}
+      {gachaOpen && (
+        <GachaModal
+          diamonds={state.diamonds ?? 0}
+          busy={busy}
+          onDrawSingle={handleDirectGachaDraw}
+          onClose={() => setGachaOpen(false)}
+        />
+      )}
+
+      {/* Candy -> Diamond Exchange Modal (always stacked above Gacha & other modals) */}
       {exchangeOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="diamond-exchange-title">
+        <div className="modal-backdrop dollhouse-exchange-backdrop" role="dialog" aria-modal="true" aria-labelledby="diamond-exchange-title">
           <div className="modal dollhouse-exchange-modal">
             <div className="exchange-icon-badge">
               <Gem size={32} fill="currentColor" />
@@ -1088,16 +1142,6 @@ export default function DollhousePage() {
         </div>
       )}
 
-      {/* Direct Visual Gacha Machine Modal */}
-      {gachaOpen && (
-        <GachaModal
-          diamonds={state.diamonds ?? 0}
-          busy={busy}
-          onDrawSingle={handleDirectGachaDraw}
-          onClose={() => setGachaOpen(false)}
-        />
-      )}
-
       {/* 20-second Interactive Facility View (Playground / Bed Sleep / Bathtub Bath) */}
       {activePlayItem && (
         <PlaygroundPlayView
@@ -1109,6 +1153,29 @@ export default function DollhousePage() {
             const interaction = getFacilityInteraction(finishedItem)
             setActivePlayItem(undefined)
             notify(interaction ? interaction.finishMessage(finishedItem.name) : `在「${finishedItem.name}」玩耍结束啦，好开心！`)
+          }}
+        />
+      )}
+
+      {/* Santa Claus Interactive Christmas Festival View (【过节】) */}
+      {activeFestivalItem && (
+        <ChristmasFestivalView
+          santaItem={activeFestivalItem}
+          onClaimGift={async () => {
+            const res = await claimChristmasFestivalGift()
+            await refresh()
+            return res.rewardItem
+          }}
+          onOpenStorage={() => {
+            setActiveFestivalItem(undefined)
+            setMountFilter(null)
+            setDrawerTab('storage')
+            notify('圣诞装饰已放入储物箱，点击「摆放」可装饰室内或户外！')
+          }}
+          onClose={() => {
+            const finishedItem = activeFestivalItem
+            setActiveFestivalItem(undefined)
+            notify(`和「${finishedItem.name}」过完圣诞节啦，快去储物箱布置圣诞装饰吧！`)
           }}
         />
       )}

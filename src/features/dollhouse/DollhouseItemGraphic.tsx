@@ -1,5 +1,8 @@
 import type { DollhouseItem } from './catalog'
 import { renderBathroomGraphic } from './graphics/bathroom'
+import { renderChristmasDecorGraphic } from './graphics/christmasDecor'
+import { renderChristmasTreeGraphic } from './graphics/christmasTree'
+import { renderSantaClausGraphic } from './graphics/santaClaus'
 import { renderDecorOrGardenGraphic } from './graphics/decorAndGarden'
 import { renderFlowerGraphic } from './graphics/flowers'
 import { renderFurnitureOrFacilityGraphic } from './graphics/furniture'
@@ -30,6 +33,12 @@ export function DollhouseItemSvgContent({
   const isLegendary = tier >= 5
 
   const renderArtwork = () => {
+    const xmasDecor = renderChristmasDecorGraphic(item, isNight)
+    if (xmasDecor) return xmasDecor
+    const xmas = renderChristmasTreeGraphic(item, isNight)
+    if (xmas) return xmas
+    const santa = renderSantaClausGraphic(item, isNight)
+    if (santa) return santa
     const bath = renderBathroomGraphic(item, isNight)
     if (bath) return bath
     const living = renderLivingDecorGraphic(item, isNight)
@@ -51,7 +60,7 @@ export function DollhouseItemSvgContent({
   }
 
   return (
-    <g className={isLegendary ? 'dollhouse-item-legendary' : undefined}>
+    <g className={isLegendary && item.familyId !== 'christmas-tree' && item.familyId !== 'santa-claus' ? 'dollhouse-item-legendary' : undefined}>
       <defs>
         <linearGradient id={`${uid}-main`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={c2} />

@@ -1301,6 +1301,7 @@ h1, h2, h3, p { margin-top: 0; }
 .candy-grant-message { min-height: 24px; margin-top: 10px; color: var(--green); font-weight: 700; }
 
 .modal-backdrop { position: fixed; inset: 0; z-index: 20; padding: 20px; background: rgba(16, 39, 29, .52); display: grid; place-items: center; }
+.modal-backdrop.dollhouse-exchange-backdrop { z-index: 60; }
 .modal { width: min(440px, 100%); padding: 32px; border-radius: 8px; background: white; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.22); }
 .modal h2 { margin: 14px 0 8px; }
 .modal p { color: var(--muted); }
@@ -1749,6 +1750,474 @@ h1, h2, h3, p { margin-top: 0; }
   transform-box: fill-box;
   transform-origin: center;
   animation: dollhouse-sparkle-pulse 2.2s ease-in-out infinite;
+}
+
+/* Garden Christmas Tree (T1-T5) Animations */
+@keyframes xmas-star-breathe {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.07); filter: brightness(1.18); }
+}
+@keyframes xmas-halo-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.94); }
+  50% { opacity: 0.95; transform: scale(1.12); }
+}
+@keyframes xmas-halo-strong {
+  0%, 100% { opacity: 0.58; transform: scale(0.94) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.16) rotate(12deg); }
+}
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  45% { opacity: 0.48; transform: scale(0.84); }
+  65% { opacity: 1; transform: scale(1.16); }
+}
+@keyframes xmas-tinsel-shimmer {
+  0%, 100% { opacity: 0.85; filter: brightness(1); }
+  50% { opacity: 1; filter: brightness(1.38); }
+}
+@keyframes xmas-light-breathe {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 1; }
+}
+@keyframes xmas-color-cycle {
+  0%, 100% { color: #ffe052; opacity: 1; }
+  25% { color: #ff6ea8; opacity: 0.92; }
+  50% { color: #61e3ff; opacity: 1; }
+  75% { color: #7dff8b; opacity: 0.92; }
+}
+@keyframes xmas-ornament-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes xmas-turntable-spin {
+  0%, 100% { transform: scaleX(1) rotate(0deg); }
+  25% { transform: scaleX(0.93) rotate(1.1deg); }
+  50% { transform: scaleX(1) rotate(0deg); }
+  75% { transform: scaleX(0.93) rotate(-1.1deg); }
+}
+@keyframes xmas-orbit-front {
+  0%, 100% { transform: translateX(0px) scaleX(1); }
+  25% { transform: translateX(4.8px) scaleX(0.96); }
+  50% { transform: translateX(0px) scaleX(1); }
+  75% { transform: translateX(-4.8px) scaleX(0.96); }
+}
+@keyframes xmas-orbit-tinsel {
+  0%, 100% { transform: translateX(0px); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(0px); }
+  75% { transform: translateX(3px); }
+}
+@keyframes xmas-orbit-base {
+  0%, 100% { transform: translateX(-3.5px); }
+  50% { transform: translateX(3.5px); }
+}
+@keyframes xmas-key-turn {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.32); }
+}
+@keyframes xmas-chase {
+  0%, 100% { color: #ffe14d; opacity: 1; transform: scale(1.16); }
+  25% { color: #ff64a6; opacity: 0.42; transform: scale(0.86); }
+  50% { color: #5ce4ff; opacity: 0.95; transform: scale(1.12); }
+  75% { color: #7dff88; opacity: 0.45; transform: scale(0.88); }
+}
+@keyframes xmas-float-particle {
+  0%, 100% { transform: translateY(0px) scale(0.9); opacity: 0.35; }
+  45% { transform: translateY(-7px) scale(1.12); opacity: 1; }
+  80% { transform: translateY(-3px) scale(0.98); opacity: 0.72; }
+}
+
+.xmas-star-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-star-breathe 2.4s ease-in-out infinite;
+}
+.xmas-halo-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-halo-pulse 2.6s ease-in-out infinite;
+}
+.xmas-halo-strong {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-halo-strong 3.2s ease-in-out infinite;
+}
+.xmas-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-twinkle 2.2s ease-in-out infinite;
+}
+.xmas-delay-1 { animation-delay: 0.25s; }
+.xmas-delay-2 { animation-delay: 0.85s; }
+.xmas-delay-3 { animation-delay: 1.45s; }
+.xmas-tinsel-shimmer {
+  animation: xmas-tinsel-shimmer 2.1s ease-in-out infinite;
+}
+.xmas-light-a {
+  animation: xmas-light-breathe 1.8s ease-in-out infinite;
+}
+.xmas-light-b {
+  animation: xmas-light-breathe 1.8s ease-in-out 0.9s infinite;
+}
+.xmas-color-cycle-1 {
+  animation: xmas-color-cycle 3.2s ease-in-out infinite;
+}
+.xmas-color-cycle-2 {
+  animation: xmas-color-cycle 3.2s ease-in-out 1.05s infinite;
+}
+.xmas-color-cycle-3 {
+  animation: xmas-color-cycle 3.2s ease-in-out 2.1s infinite;
+}
+.xmas-ornament-sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: xmas-ornament-sway 2.8s ease-in-out infinite;
+}
+.xmas-ornament-sway-alt {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: xmas-ornament-sway 3.1s ease-in-out 0.7s infinite;
+}
+.xmas-turntable-spin {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: xmas-turntable-spin 4.6s ease-in-out infinite;
+}
+.xmas-orbit-front {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-orbit-front 4.6s ease-in-out infinite;
+}
+.xmas-orbit-tinsel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-orbit-tinsel 4.6s ease-in-out infinite;
+}
+.xmas-orbit-base {
+  animation: xmas-orbit-base 2.3s linear infinite alternate;
+}
+.xmas-key-turn {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: xmas-key-turn 2.4s ease-in-out infinite;
+}
+.xmas-chase-1,
+.xmas-chase-2,
+.xmas-chase-3,
+.xmas-chase-4 {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.xmas-chase-1 { animation: xmas-chase 2.0s ease-in-out infinite; }
+.xmas-chase-2 { animation: xmas-chase 2.0s ease-in-out 0.5s infinite; }
+.xmas-chase-3 { animation: xmas-chase 2.0s ease-in-out 1.0s infinite; }
+.xmas-chase-4 { animation: xmas-chase 2.0s ease-in-out 1.5s infinite; }
+.xmas-float-particle-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-float-particle 3.0s ease-in-out infinite;
+}
+.xmas-float-particle-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-float-particle 3.4s ease-in-out 1.1s infinite;
+}
+.xmas-float-particle-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-float-particle 2.8s ease-in-out 0.6s infinite;
+}
+
+/* Garden Santa Claus (T1-T5) Animations */
+@keyframes santa-gentle-breathe {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-1.6px) scale(1.012); }
+}
+@keyframes santa-bell-ring {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes santa-arm-wave {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(9deg); }
+}
+@keyframes santa-pom-bounce {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.6px); }
+}
+@keyframes santa-snowman-bob {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes santa-sleigh-glide {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-3.5px) rotate(-1.2deg); }
+}
+@keyframes santa-sleigh-soar {
+  0%, 100% { transform: translateY(0px) rotate(-1deg); }
+  50% { transform: translateY(-7.5px) rotate(1.6deg); }
+}
+@keyframes santa-reindeer-prance {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-3deg); }
+}
+@keyframes santa-reindeer-fly {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-5.5px) rotate(3.5deg); }
+}
+@keyframes santa-nose-glow {
+  0%, 100% { opacity: 0.72; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+.santa-gentle-breathe {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: santa-gentle-breathe 3.2s ease-in-out infinite;
+}
+.santa-bell-ring {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: santa-bell-ring 1.3s ease-in-out infinite;
+}
+.santa-arm-wave {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: santa-arm-wave 1.8s ease-in-out infinite;
+}
+.santa-pom-bounce {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: santa-pom-bounce 2.0s ease-in-out infinite;
+}
+.santa-snowman-bob {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: santa-snowman-bob 2.6s ease-in-out infinite;
+}
+.santa-sleigh-glide {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: santa-sleigh-glide 2.5s ease-in-out infinite;
+}
+.santa-sleigh-soar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: santa-sleigh-soar 3.2s ease-in-out infinite;
+}
+.santa-reindeer-prance {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: santa-reindeer-prance 1.9s ease-in-out infinite;
+}
+.santa-reindeer-fly {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: santa-reindeer-fly 2.1s ease-in-out infinite;
+}
+.santa-nose-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: santa-nose-glow 1.6s ease-in-out infinite;
+}
+
+/* Santa Claus Christmas Festival Full-Screen Stage */
+.christmas-festival-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(9, 18, 42, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.christmas-festival-stage {
+  position: relative;
+  width: min(980px, 100%);
+  height: min(640px, calc(100vh - 24px));
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 22px 60px rgba(4, 12, 34, 0.65);
+  border: 2px solid rgba(255, 224, 122, 0.45);
+  background: #0d1b3e;
+}
+.christmas-festival-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.christmas-festival-hud {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.christmas-festival-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(20, 38, 82, 0.78);
+  border: 1px solid rgba(255, 226, 122, 0.55);
+  color: #fff6cf;
+  font-weight: 700;
+  font-size: 0.94rem;
+  backdrop-filter: blur(8px);
+}
+.christmas-festival-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.christmas-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.christmas-hud-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.christmas-festival-subtitle {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.christmas-festival-subtitle span {
+  background: rgba(14, 28, 64, 0.82);
+  color: #fff8dc;
+  border: 1px solid rgba(255, 224, 122, 0.45);
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.98rem;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.christmas-gift-prompt {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 78px;
+  pointer-events: none;
+}
+@keyframes xmas-gift-bounce {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-9px) scale(1.04); }
+}
+.christmas-gift-box-btn {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 28px;
+  border-radius: 24px;
+  border: 2.5px solid #ffe066;
+  background: linear-gradient(145deg, #e8293b 0%, #b81424 100%);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 14px 36px rgba(232, 41, 59, 0.55), 0 0 28px rgba(255, 224, 102, 0.5);
+  animation: xmas-gift-bounce 1.5s ease-in-out infinite;
+}
+.christmas-gift-box-btn:hover {
+  filter: brightness(1.08);
+}
+.christmas-gift-box-btn strong {
+  font-size: 1.12rem;
+}
+.christmas-gift-box-btn small {
+  color: #fff2bf;
+  font-size: 0.84rem;
+}
+.christmas-gift-box-icon {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: rgba(255, 232, 130, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffe87a;
+}
+.christmas-reward-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  z-index: 6;
+  width: min(360px, calc(100% - 32px));
+  padding: 22px 20px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffdf7 0%, #fff2f6 100%);
+  border: 3px solid #ffd54f;
+  box-shadow: 0 20px 55px rgba(10, 18, 46, 0.55);
+  text-align: center;
+  color: #422635;
+}
+.christmas-reward-ribbon {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e32434, #f58a38);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.86rem;
+  margin-bottom: 10px;
+}
+.christmas-reward-art {
+  width: 128px;
+  height: 128px;
+  margin: 4px auto 8px;
+  border-radius: 20px;
+  background: radial-gradient(circle, #1e3a73 0%, #10214a 100%);
+  border: 2px solid #ffe07a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+.christmas-reward-art svg {
+  width: 100%;
+  height: 100%;
+}
+.christmas-reward-card h3 {
+  margin: 6px 0 4px;
+  font-size: 1.24rem;
+  color: #b81d38;
+}
+.christmas-reward-card p {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: #6b4c5e;
+  line-height: 1.45;
+}
+.christmas-reward-btns {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
 }
 .dollhouse-level-pill {
   min-height: 44px;

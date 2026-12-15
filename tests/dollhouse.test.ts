@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { clearAllLocalData, db } from '../src/services/db'
 import {
+  CHRISTMAS_FESTIVAL_REWARDS,
   DOLLHOUSE_FAMILIES,
   DOLLHOUSE_ITEMS,
   GACHA_CONFIG,
@@ -19,9 +20,12 @@ import { SCENE_SLOTS } from '../src/features/dollhouse/scenes'
 import {
   PLAYGROUND_PLAY_COST,
   PLAYGROUND_PLAY_DURATION_SECONDS,
+  SANTA_FESTIVAL_COST,
   buyDollhouseItem,
+  claimChristmasFestivalGift,
   exchangeCandyForDiamonds,
   expandStorageBox,
+  hasUsedChristmasFestivalToday,
   loadDollhouseState,
   placeDollhouseItem,
   placeFreeDollhouseItem,
@@ -29,6 +33,7 @@ import {
   removeDollhousePlacement,
   sellDollhouseItem,
   setDollhouseWeather,
+  startChristmasFestival,
   unlockPlacementSlot,
   updateDollhousePlacementTransform
 } from '../src/features/dollhouse/service'
@@ -38,13 +43,13 @@ describe('dollhouse catalog & core gameplay service', () => {
     await clearAllLocalData()
   })
 
-  it('defines 137 families and 478 variants with 24 released families and 4 playground tiers', () => {
-    expect(DOLLHOUSE_FAMILIES).toHaveLength(137)
-    expect(DOLLHOUSE_ITEMS).toHaveLength(478)
-    expect(DOLLHOUSE_FAMILIES.filter((f) => f.released)).toHaveLength(24)
+  it('defines 139 families and 488 variants with 26 released families and 4 playground tiers', () => {
+    expect(DOLLHOUSE_FAMILIES).toHaveLength(139)
+    expect(DOLLHOUSE_ITEMS).toHaveLength(488)
+    expect(DOLLHOUSE_FAMILIES.filter((f) => f.released)).toHaveLength(26)
     expect(DOLLHOUSE_ITEMS.filter((i) => i.gachaOnly)).toHaveLength(11)
 
-    for (const id of ['wall-mirror', 'bathtub', 'bath-cabinet', 'toilet', 'sink', 'shower', 'curtain', 'rug', 'tv-stand', 'sandbox', 'hammock-tent', 'water-feature', 'swimming-pool']) {
+    for (const id of ['wall-mirror', 'bathtub', 'bath-cabinet', 'toilet', 'sink', 'shower', 'curtain', 'rug', 'tv-stand', 'sandbox', 'hammock-tent', 'water-feature', 'swimming-pool', 'christmas-tree', 'santa-claus']) {
       const fam = DOLLHOUSE_FAMILIES.find((f) => f.id === id)!
       expect(fam.released).toBe(true)
       expect(fam.variantIds).toHaveLength(5)
@@ -257,7 +262,8 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(hammockRes.durationSeconds).toBe(20)
     expect(hammockRes.balance).toBe(beforeHammock - 5)
     expect(FOREST_ANIMALS).toHaveLength(17)
-    expect(FOREST_ANIMALS.some((a) => a.id === pickRandomForestAnimal().id)).toBe(true)
+    const pickedForest = pickRandomForestAnimal()
+    expect(FOREST_ANIMALS.some((a) => a.id === pickedForest.id)).toBe(true)
 
     // Swimming pool ocean swim costs 10 candies for 20 seconds and randomly picks 2 distinct sea creatures from 9
     await buyDollhouseItem('swimming-pool-v1')
@@ -287,5 +293,48 @@ describe('dollhouse catalog & core gameplay service', () => {
     // Rejects when candy balance < 2
     await db.candyWallet.put({ id: 'primary', balance: 1, updatedAt: Date.now() })
     await expect(playPlaygroundFacility('playground-v1', 'play-req-2')).rejects.toThrow('INSUFFICIENT_CANDY')
+  })
+
+  it('supports Santa Claus festival (20 candies, once per day) and awards indoor/outdoor Christmas decorations to storage', async () => {
+    expect(SANTA_FESTIVAL_COST).toBe(20)
+    expect(CHRISTMAS_FESTIVAL_REWARDS).toHaveLength(8)
+
+    await db.candyWallet.put({ id: 'primary', balance: 500, updatedAt: Date.now() })
+    await buyDollhouseItem('santa-claus-v1') // costs 3 diamonds -> 150 candies, leaves 350 candies
+
+    // First festival on 2026-12-25 costs 20 candies
+    const fest1 = await startChristmasFestival('santa-claus-v1', 'fest-day1-a', '2026-12-25')
+    expect(fest1.cost).toBe(20)
+    expect(fest1.balance).toBe(330)
+    expect(hasUsedChristmasFestivalToday(fest1.state, '2026-12-25')).toBe(true)
+
+    // Second festival on the same day is blocked
+    await expect(startChristmasFestival('santa-claus-v1', 'fest-day1-b', '2026-12-25')).rejects.toThrow(
+      'DAILY_FESTIVAL_LIMIT_REACHED'
+    )
+
+    // Unwrapping gift places a Christmas decoration directly into storage box
+    const gift1 = await claimChristmasFestivalGift(() => 0)
+    expect(CHRISTMAS_FESTIVAL_REWARDS.some((r) => r.id === gift1.rewardItem.id)).toBe(true)
+    expect(gift1.inventoryRow.ownedCount).toBe(1)
+
+    // Awarded decoration can be freely placed indoors (indoor-1f)
+    const indoorPlaced = await placeFreeDollhouseItem('indoor-1f', gift1.rewardItem.id, 360, 220, 1)
+    expect(indoorPlaced.placement.sceneId).toBe('indoor-1f')
+
+    // Next day (2026-12-26) allows festival again, and second reward can be placed outdoors (garden)
+    const fest2 = await startChristmasFestival('santa-claus-v1', 'fest-day2-a', '2026-12-26')
+    expect(fest2.cost).toBe(20)
+    expect(fest2.balance).toBe(310)
+    const gift2 = await claimChristmasFestivalGift(() => 0)
+    expect(gift2.rewardItem.id).not.toBe(gift1.rewardItem.id)
+    const outdoorPlaced = await placeFreeDollhouseItem('garden', gift2.rewardItem.id, 480, 420, 1)
+    expect(outdoorPlaced.placement.sceneId).toBe('garden')
+
+    // Rejects when candy balance < 20 on another day
+    await db.candyWallet.put({ id: 'primary', balance: 19, updatedAt: Date.now() })
+    await expect(startChristmasFestival('santa-claus-v1', 'fest-day3-a', '2026-12-27')).rejects.toThrow(
+      'INSUFFICIENT_CANDY'
+    )
   })
 })

@@ -10,6 +10,7 @@ import { db, getAppSettings } from '../../services/db'
 import { grantCandyInTransaction, spendCandyInTransaction } from '../../services/economy'
 import { localDate } from '../../services/stamps'
 import {
+  CHRISTMAS_FESTIVAL_REWARDS,
   DIAMOND_CANDY_RATE,
   DOLLHOUSE_FAMILIES,
   DOLLHOUSE_LEVELS,
@@ -842,9 +843,11 @@ export async function drawDollhouseGacha(
 export const PLAYGROUND_PLAY_COST = 2
 export const HAMMOCK_SLEEP_COST = 5
 export const SWIMMING_POOL_COST = 10
+export const SANTA_FESTIVAL_COST = 20
+export const CHRISTMAS_FESTIVAL_ENABLED = false
 export const PLAYGROUND_PLAY_DURATION_SECONDS = 20
 
-export type FacilityInteractionKind = 'play' | 'sleep' | 'bath' | 'hammock-sleep' | 'swim'
+export type FacilityInteractionKind = 'play' | 'sleep' | 'bath' | 'hammock-sleep' | 'swim' | 'christmas-festival'
 
 export interface FacilityInteractionInfo {
   kind: FacilityInteractionKind
@@ -913,6 +916,17 @@ export function getFacilityInteraction(item?: DollhouseItem): FacilityInteractio
       durationSeconds: PLAYGROUND_PLAY_DURATION_SECONDS
     }
   }
+  if (CHRISTMAS_FESTIVAL_ENABLED && item.familyId === 'santa-claus') {
+    return {
+      kind: 'christmas-festival',
+      actionLabel: '过节',
+      confirmTitle: (name) => `和「${name}」一起过圣诞节？`,
+      confirmDesc: '圣诞老人和驯鹿将伴随圣诞音乐从森林深处走来，绕场欢庆并送上神秘圣诞礼盒，拆开即可获得专属圣诞装饰直接放入储物箱（每天限 1 次）！',
+      finishMessage: (name) => `和「${name}」过完圣诞节啦，快去储物箱布置圣诞装饰吧！`,
+      cost: SANTA_FESTIVAL_COST,
+      durationSeconds: 0
+    }
+  }
   return undefined
 }
 
@@ -963,6 +977,129 @@ export async function playPlaygroundFacility(
         cost: interaction.cost,
         durationSeconds: interaction.durationSeconds,
         balance: tx.balanceAfter
+      }
+    }
+  )
+}
+
+export function hasUsedChristmasFestivalToday(
+  state: Pick<DollhouseState, 'lastChristmasFestivalDate'>,
+  today: string = localDate()
+): boolean {
+  return state.lastChristmasFestivalDate === today
+}
+
+export async function resetChristmasFestivalToday() {
+  return db.transaction('rw', [db.dollhouseState], async () => {
+    const state = await ensureStateInTransaction()
+    const updated: DollhouseState = {
+      ...state,
+      lastChristmasFestivalDate: undefined,
+      updatedAt: Date.now()
+    }
+    await db.dollhouseState.put(updated)
+    return updated
+  })
+}
+
+export async function startChristmasFestival(
+  itemId: string,
+  requestId: string = crypto.randomUUID(),
+  today: string = localDate()
+) {
+  const item = dollhouseItemById(itemId)
+  if (!item) throw new Error('ITEM_NOT_FOUND')
+  if (item.familyId !== 'santa-claus') throw new Error('NOT_SANTA_FACILITY')
+
+  return db.transaction(
+    'rw',
+    [db.dollhouseState, db.dollhouseInventory, db.candyWallet, db.candyTransactions],
+    async () => {
+      const owned = await db.dollhouseInventory.get(itemId)
+      if (!owned || owned.ownedCount <= 0) throw new Error('ITEM_NOT_OWNED')
+
+      const state = await ensureStateInTransaction()
+      const txId = `dollhouse-christmas-festival:${requestId}`
+      const existingTx = await db.candyTransactions.get(txId)
+      if (existingTx) {
+        const wallet = await db.candyWallet.get('primary')
+        return {
+          item,
+          cost: 0,
+          balance: wallet?.balance ?? existingTx.balanceAfter,
+          state
+        }
+      }
+
+      if (hasUsedChristmasFestivalToday(state, today)) {
+        throw new Error('DAILY_FESTIVAL_LIMIT_REACHED')
+      }
+
+      const tx = await spendCandyInTransaction(
+        txId,
+        itemId,
+        SANTA_FESTIVAL_COST,
+        'dollhouse-christmas-festival'
+      )
+      const updated: DollhouseState = {
+        ...state,
+        lastChristmasFestivalDate: today,
+        updatedAt: Date.now()
+      }
+      await db.dollhouseState.put(updated)
+      return {
+        item,
+        cost: SANTA_FESTIVAL_COST,
+        balance: tx.balanceAfter,
+        state: updated
+      }
+    }
+  )
+}
+
+export async function claimChristmasFestivalGift(
+  rng: () => number = Math.random
+) {
+  return db.transaction(
+    'rw',
+    [db.dollhouseState, db.dollhouseInventory, db.candyWallet, db.candyTransactions],
+    async () => {
+      const state = await ensureStateInTransaction()
+      const inventory = await db.dollhouseInventory.toArray()
+      const ownedIds = new Set(inventory.filter((row) => row.ownedCount > 0).map((row) => row.itemId))
+      const unownedPool = CHRISTMAS_FESTIVAL_REWARDS.filter((item) => !ownedIds.has(item.id))
+      const pool = unownedPool.length > 0 ? unownedPool : CHRISTMAS_FESTIVAL_REWARDS
+      const index = Math.min(pool.length - 1, Math.floor(rng() * pool.length))
+      const rewardItem = pool[index]
+
+      const now = Date.now()
+      const currentRow = await db.dollhouseInventory.get(rewardItem.id)
+      const updatedRow: DollhouseInventoryRow = currentRow
+        ? {
+            ...currentRow,
+            ownedCount: currentRow.ownedCount + 1,
+            everOwned: true,
+            updatedAt: now
+          }
+        : {
+            itemId: rewardItem.id,
+            familyId: rewardItem.familyId,
+            variantIndex: rewardItem.variantIndex,
+            tier: rewardItem.tier,
+            ownedCount: 1,
+            placedCount: 0,
+            everOwned: true,
+            firstAcquiredAt: now,
+            updatedAt: now
+          }
+      await db.dollhouseInventory.put(updatedRow)
+
+      const prog = await recalculateProgressionInTransaction(state)
+      return {
+        rewardItem,
+        inventoryRow: updatedRow,
+        state: prog.state,
+        leveledUp: prog.leveledUp
       }
     }
   )

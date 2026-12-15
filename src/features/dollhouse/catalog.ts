@@ -67,7 +67,9 @@ export const RELEASED_FAMILY_IDS = new Set([
   'water-feature',
   'swimming-pool',
   'sandbox',
-  'hammock-tent'
+  'hammock-tent',
+  'christmas-tree',
+  'santa-claus'
 ])
 
 export interface DollhouseFamily {
@@ -373,6 +375,8 @@ const FAMILY_SEEDS: FamilySeed[] = [
   ['playground', 'garden-facility', '游乐设施', 'facL', 'L', '', 1, 'swing', '#d69766', '#f2a4bc', ['秋千', '滑梯', '大型滑梯+秋千', '大型游乐场']],
   ['water-feature', 'garden-facility', '水景', 'water', 'L', '', 1, 'water', '#82d2f2', '#e8f8ff', ['小鸟浴盆', '小石水池', '花园小喷泉', '莲花池塘', '魔法音乐喷泉']],
   ['swimming-pool', 'garden-facility', '游泳池', 'facL', 'L', '', 1, 'water', '#5ec8f2', '#fff7d6', ['椭圆游泳池', '双泳圈游泳池', '椰林泳圈泳池', '海岛度假泳池', '超级豪华泳池']],
+  ['christmas-tree', 'garden-facility', '圣诞树', 'facM', 'M', 'stack', 1, 'tree', '#4ea82a', '#ffd517', ['迷你萌芽圣诞树', '暖心绒毛圣诞树', '彩虹手工圣诞树', '星光彩灯圣诞树', '梦幻旋转音乐圣诞树']],
+  ['santa-claus', 'garden-facility', '圣诞老人', 'facM', 'M', 'stack', 1, 'buddy', '#e32434', '#ffd447', ['微笑迷你圣诞老人', '礼物袋圣诞老人', '派礼欢呼圣诞老人', '驯鹿雪橇圣诞老人', '梦幻星空飞天圣诞老人']],
   ['garden-buddy', 'garden-facility', '花园小伙伴', 'buddy', 'S', 'stack,gacha', 1, 'buddy', '#f0c4a0', '#fff4ea', ['小蜗牛', '小白兔', '小梅花鹿', '独角兽']],
   ['garden-light', 'garden-facility', '花园灯', 'glight', 'S', 'stack,gacha', 1, 'garden-light', '#f7cf64', '#fff5cc', ['蘑菇地灯', '彩色串灯', '萤火虫许愿灯']],
   ['garden-house', 'garden-facility', '花园小屋', 'facL', 'L', 'gacha', 2, 'gazebo', '#e6b894', '#fff6eb', ['工具小木棚', '白色凉亭', '星光玻璃花房']],
@@ -463,7 +467,41 @@ const built = buildCatalog()
 export const DOLLHOUSE_FAMILIES: DollhouseFamily[] = built.families
 export const DOLLHOUSE_ITEMS: DollhouseItem[] = built.items
 
-const ITEM_MAP = new Map(DOLLHOUSE_ITEMS.map((item) => [item.id, item]))
+/**
+ * 8 exclusive Christmas decorations awarded by opening Santa's gift during 【过节】.
+ * Stored directly in the storage box and freely placeable indoors or outdoors.
+ */
+export const CHRISTMAS_FESTIVAL_REWARDS: DollhouseItem[] = [
+  ['xmas-gift-wreath', '冬青圣诞花环', 3, '#3a9136', '#e32434'],
+  ['xmas-gift-bells', '红金蝴蝶结铃铛', 3, '#ffd542', '#e32434'],
+  ['xmas-gift-stocking', '毛绒圣诞长筒袜', 3, '#e32434', '#ffffff'],
+  ['xmas-gift-snowflake', '水晶雪花挂饰', 4, '#85d2ff', '#ffffff'],
+  ['xmas-gift-gingerbread', '姜饼人小夜灯', 3, '#c97d3c', '#ffe89e'],
+  ['xmas-gift-lights', '拐杖糖彩灯串', 4, '#4ea82a', '#ff6ea8'],
+  ['xmas-gift-snowman', '迷你雪人摆件', 3, '#ffffff', '#e32434'],
+  ['xmas-gift-snowglobe', '星光雪球礼盒', 4, '#6bc4f5', '#ffd866']
+].map(([id, name, tier, primaryColor, accentColor], idx) => ({
+  id: id as string,
+  familyId: 'christmas-festival-decor',
+  familyName: '圣诞节日装饰',
+  group: 'decor' as DollhouseGroup,
+  variantIndex: idx + 1,
+  variantCount: 8,
+  name: name as string,
+  tier: tier as DollhouseTier,
+  price: tier === 4 ? 6 : 4,
+  cozyValue: TIER_META[tier as DollhouseTier].cozy,
+  gachaOnly: false,
+  released: true,
+  mountType: 'wall' as MountType,
+  stackable: true,
+  isSkin: false,
+  template: 'wall-art' as GraphicTemplate,
+  primaryColor: primaryColor as string,
+  accentColor: accentColor as string
+}))
+
+const ITEM_MAP = new Map([...DOLLHOUSE_ITEMS, ...CHRISTMAS_FESTIVAL_REWARDS].map((item) => [item.id, item]))
 const FAMILY_MAP = new Map(DOLLHOUSE_FAMILIES.map((family) => [family.id, family]))
 const SLOT_MAP = new Map(SCENE_SLOTS.map((slot) => [slot.id, slot]))
 
