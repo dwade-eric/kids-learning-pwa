@@ -154,7 +154,7 @@ export const ACCESSORY_ANCHORS: Record<string, AnchorConfig> = {
   hairclip: { top: '9.8%',  left: '40.5%', width: '11%', rotate: '-14deg' },
   hat:      { top: '5.5%',  left: '50%',   width: '35%' },
   necklace: { top: '23.6%', left: '50%',   width: '12.5%' },
-  weapon:   { top: '48.5%', left: '74.5%', width: '17%', rotate: '12deg' }
+  weapon:   { top: '50.2%', left: '72.0%', width: '11.9%', rotate: '14deg' }
 }
 
 function getAccessoryAnchor(slot: EquipmentSlot, itemId: string): AnchorConfig | undefined {
@@ -254,7 +254,7 @@ export default function PrincessScene({
       const src = ACCESSORY_ASSETS[itemId]
       if (!src) continue
       try {
-        const sprite = await getWhiteKeyedSprite(src)
+        const sprite = await getWhiteKeyedSprite(src, { removeInteriorHoles: slot === 'necklace' })
         accEntries[`${slot}:${itemId}`] = sprite?.dataUrl ?? null
       } catch {
         accEntries[`${slot}:${itemId}`] = null

@@ -13,6 +13,11 @@ export interface KeyedSprite {
   aspect: number
 }
 
+export interface SpriteKeyOptions {
+  /** Also key out large enclosed white cavities (e.g. inside closed-loop necklaces) */
+  removeInteriorHoles?: boolean
+}
+
 const WHITE_CUTOFF = 220
 const MAX_CHROMA = 26
 const MIN_NEIGHBOURS = 3
@@ -27,7 +32,11 @@ function isOuterBackdropPixel(px: Uint8ClampedArray, i: number): boolean {
   return max - min <= MAX_CHROMA
 }
 
-export async function extractWhiteKeyedSprite(src: string): Promise<KeyedSprite | null> {
+export async function extractWhiteKeyedSprite(
+  src: string,
+  options: SpriteKeyOptions = {}
+): Promise<KeyedSprite | null> {
+  const { removeInteriorHoles = false } = options
   const img = await loadImage(src)
   const w = img.width
   const h = img.height
@@ -85,6 +94,61 @@ export async function extractWhiteKeyedSprite(src: string): Promise<KeyedSprite 
     if (y < h - 1) {
       const q = p + w
       if (!bg[q] && isOuterBackdropPixel(px, q * 4)) { bg[q] = 1; stack[top] = q; top += 1 }
+    }
+  }
+
+  // 1b. For closed-loop accessories (necklaces), also key out large enclosed white cavities
+  //     (>= 1.2% of image area) while preserving small white pearls, diamonds & highlights.
+  if (removeInteriorHoles) {
+    const holeVisited = new Uint8Array(w * h)
+    const minHolePixels = Math.max(80, Math.floor(w * h * 0.012))
+    const regionPixels: number[] = []
+    for (let start = 0; start < w * h; start += 1) {
+      if (bg[start] || holeVisited[start] || !isOuterBackdropPixel(px, start * 4)) continue
+      regionPixels.length = 0
+      top = 0
+      stack[top] = start
+      top += 1
+      holeVisited[start] = 1
+
+      while (top > 0) {
+        top -= 1
+        const p = stack[top]
+        regionPixels.push(p)
+        const y = (p / w) | 0
+        const x = p - y * w
+
+        if (x > 0) {
+          const q = p - 1
+          if (!bg[q] && !holeVisited[q] && isOuterBackdropPixel(px, q * 4)) {
+            holeVisited[q] = 1; stack[top] = q; top += 1
+          }
+        }
+        if (x < w - 1) {
+          const q = p + 1
+          if (!bg[q] && !holeVisited[q] && isOuterBackdropPixel(px, q * 4)) {
+            holeVisited[q] = 1; stack[top] = q; top += 1
+          }
+        }
+        if (y > 0) {
+          const q = p - w
+          if (!bg[q] && !holeVisited[q] && isOuterBackdropPixel(px, q * 4)) {
+            holeVisited[q] = 1; stack[top] = q; top += 1
+          }
+        }
+        if (y < h - 1) {
+          const q = p + w
+          if (!bg[q] && !holeVisited[q] && isOuterBackdropPixel(px, q * 4)) {
+            holeVisited[q] = 1; stack[top] = q; top += 1
+          }
+        }
+      }
+
+      if (regionPixels.length >= minHolePixels) {
+        for (let k = 0; k < regionPixels.length; k += 1) {
+          bg[regionPixels[k]] = 1
+        }
+      }
     }
   }
 
@@ -224,12 +288,16 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 const spriteCache = new Map<string, KeyedSprite>()
 
-export async function getWhiteKeyedSprite(src: string): Promise<KeyedSprite | undefined> {
-  const cached = spriteCache.get(src)
+export async function getWhiteKeyedSprite(
+  src: string,
+  options: SpriteKeyOptions = {}
+): Promise<KeyedSprite | undefined> {
+  const key = options.removeInteriorHoles ? `holes:${src}` : src
+  const cached = spriteCache.get(key)
   if (cached) return cached
-  const sprite = await extractWhiteKeyedSprite(src)
+  const sprite = await extractWhiteKeyedSprite(src, options)
   if (sprite) {
-    spriteCache.set(src, sprite)
+    spriteCache.set(key, sprite)
     return sprite
   }
   return undefined
