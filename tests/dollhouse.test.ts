@@ -18,6 +18,8 @@ import {
 } from '../src/features/dollhouse/PlaygroundPlayView'
 import { SCENE_SLOTS } from '../src/features/dollhouse/scenes'
 import {
+  CHRISTMAS_DECOR_TTL_MS,
+  CHRISTMAS_FESTIVAL_ENABLED,
   PLAYGROUND_PLAY_COST,
   PLAYGROUND_PLAY_DURATION_SECONDS,
   SANTA_FESTIVAL_COST,
@@ -295,8 +297,10 @@ describe('dollhouse catalog & core gameplay service', () => {
     await expect(playPlaygroundFacility('playground-v1', 'play-req-2')).rejects.toThrow('INSUFFICIENT_CANDY')
   })
 
-  it('supports Santa Claus festival (20 candies, once per day) and awards indoor/outdoor Christmas decorations to storage', async () => {
+  it('supports Santa Claus festival (20 candies, once per day), non-sellable gifts, and 15-day auto-expiration', async () => {
+    expect(CHRISTMAS_FESTIVAL_ENABLED).toBe(true)
     expect(SANTA_FESTIVAL_COST).toBe(20)
+    expect(CHRISTMAS_DECOR_TTL_MS).toBe(15 * 24 * 60 * 60 * 1000)
     expect(CHRISTMAS_FESTIVAL_REWARDS).toHaveLength(8)
 
     await db.candyWallet.put({ id: 'primary', balance: 500, updatedAt: Date.now() })
@@ -313,21 +317,35 @@ describe('dollhouse catalog & core gameplay service', () => {
       'DAILY_FESTIVAL_LIMIT_REACHED'
     )
 
-    // Unwrapping gift places a Christmas decoration directly into storage box
-    const gift1 = await claimChristmasFestivalGift(() => 0)
+    // Unwrapping gift places a Christmas decoration directly into storage box with 15-day expiry
+    const claimTime = 1_800_000_000_000
+    const gift1 = await claimChristmasFestivalGift(() => 0, claimTime)
     expect(CHRISTMAS_FESTIVAL_REWARDS.some((r) => r.id === gift1.rewardItem.id)).toBe(true)
     expect(gift1.inventoryRow.ownedCount).toBe(1)
+    expect(gift1.inventoryRow.expiresAtList).toEqual([claimTime + CHRISTMAS_DECOR_TTL_MS])
+
+    // Claimed Christmas decoration cannot be sold
+    await expect(sellDollhouseItem(gift1.rewardItem.id, 'sell-xmas-1')).rejects.toThrow('ITEM_NOT_SELLABLE')
 
     // Awarded decoration can be freely placed indoors (indoor-1f)
     const indoorPlaced = await placeFreeDollhouseItem('indoor-1f', gift1.rewardItem.id, 360, 220, 1)
     expect(indoorPlaced.placement.sceneId).toBe('indoor-1f')
 
-    // Next day (2026-12-26) allows festival again, and second reward can be placed outdoors (garden)
+    // Still present after 14 days
+    const beforeExpiry = await loadDollhouseState(claimTime + 14 * 24 * 60 * 60 * 1000)
+    expect(beforeExpiry.inventory.some((r) => r.itemId === gift1.rewardItem.id)).toBe(true)
+    expect(beforeExpiry.placements.some((p) => p.itemId === gift1.rewardItem.id)).toBe(true)
+
+    // Automatically expires and disappears from both storage and placed scenes after 15 days
+    const afterExpiry = await loadDollhouseState(claimTime + CHRISTMAS_DECOR_TTL_MS + 1_000)
+    expect(afterExpiry.inventory.some((r) => r.itemId === gift1.rewardItem.id)).toBe(false)
+    expect(afterExpiry.placements.some((p) => p.itemId === gift1.rewardItem.id)).toBe(false)
+
+    // Next day (2026-12-26) allows festival again, and reward can be placed outdoors (garden)
     const fest2 = await startChristmasFestival('santa-claus-v1', 'fest-day2-a', '2026-12-26')
     expect(fest2.cost).toBe(20)
     expect(fest2.balance).toBe(310)
-    const gift2 = await claimChristmasFestivalGift(() => 0)
-    expect(gift2.rewardItem.id).not.toBe(gift1.rewardItem.id)
+    const gift2 = await claimChristmasFestivalGift(() => 0.5, claimTime + 86_400_000)
     const outdoorPlaced = await placeFreeDollhouseItem('garden', gift2.rewardItem.id, 480, 420, 1)
     expect(outdoorPlaced.placement.sceneId).toBe('garden')
 

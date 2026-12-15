@@ -157,8 +157,89 @@ async function recalculateProgressionInTransaction(
   return { state: updated, leveledUp, newlyCompletedFamilies }
 }
 
-export async function loadDollhouseState() {
-  const state = await db.transaction('rw', [db.dollhouseState], () => ensureStateInTransaction())
+export const CHRISTMAS_DECOR_TTL_MS = 15 * 24 * 60 * 60 * 1000
+
+export function isChristmasFestivalDecor(item?: Pick<DollhouseItem, 'familyId'>): boolean {
+  return Boolean(item && item.familyId === 'christmas-festival-decor')
+}
+
+export function remainingChristmasDecorDays(
+  row: Pick<DollhouseInventoryRow, 'familyId' | 'firstAcquiredAt' | 'expiresAtList'>,
+  now: number = Date.now()
+): number | undefined {
+  if (row.familyId !== 'christmas-festival-decor') return undefined
+  const list =
+    row.expiresAtList && row.expiresAtList.length > 0
+      ? row.expiresAtList
+      : [row.firstAcquiredAt + CHRISTMAS_DECOR_TTL_MS]
+  const latestExpiry = Math.max(...list)
+  const remainingMs = latestExpiry - now
+  if (remainingMs <= 0) return 0
+  return Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)))
+}
+
+async function pruneExpiredChristmasDecorInTransaction(now: number = Date.now()): Promise<boolean> {
+  const rows = await db.dollhouseInventory
+    .where('familyId')
+    .equals('christmas-festival-decor')
+    .toArray()
+  let mutated = false
+
+  for (const row of rows) {
+    const rawList =
+      row.expiresAtList && row.expiresAtList.length > 0
+        ? row.expiresAtList
+        : Array.from({ length: Math.max(0, row.ownedCount) }, () => row.firstAcquiredAt + CHRISTMAS_DECOR_TTL_MS)
+    const validList = rawList.filter((ts) => ts > now).sort((a, b) => a - b)
+
+    if (validList.length === row.ownedCount && row.expiresAtList && row.expiresAtList.length === validList.length) {
+      continue
+    }
+
+    mutated = true
+    const placements = await db.dollhousePlacements.where('itemId').equals(row.itemId).toArray()
+
+    if (validList.length === 0) {
+      if (placements.length > 0) {
+        await db.dollhousePlacements.bulkDelete(placements.map((p) => p.slotId))
+      }
+      await db.dollhouseInventory.delete(row.itemId)
+    } else {
+      let nextPlacedCount = placements.length
+      if (placements.length > validList.length) {
+        const excess = placements
+          .sort((a, b) => a.placedAt - b.placedAt)
+          .slice(0, placements.length - validList.length)
+        await db.dollhousePlacements.bulkDelete(excess.map((p) => p.slotId))
+        nextPlacedCount = validList.length
+      }
+      await db.dollhouseInventory.put({
+        ...row,
+        ownedCount: validList.length,
+        placedCount: nextPlacedCount,
+        expiresAtList: validList,
+        updatedAt: now
+      })
+    }
+  }
+
+  return mutated
+}
+
+export async function loadDollhouseState(now: number = Date.now()) {
+  const state = await db.transaction(
+    'rw',
+    [db.dollhouseState, db.dollhouseInventory, db.dollhousePlacements, db.candyWallet, db.candyTransactions],
+    async () => {
+      const current = await ensureStateInTransaction()
+      const pruned = await pruneExpiredChristmasDecorInTransaction(now)
+      if (pruned) {
+        const prog = await recalculateProgressionInTransaction(current)
+        return prog.state
+      }
+      return current
+    }
+  )
   const today = localDate()
   const [inventory, placements, wallet, todayGacha, settings] = await Promise.all([
     db.dollhouseInventory.toArray(),
@@ -307,6 +388,7 @@ const processedSellRequestIds = new Set<string>()
 export async function sellDollhouseItem(itemId: string, requestId: string = crypto.randomUUID()) {
   const item = dollhouseItemById(itemId)
   if (!item) throw new Error('ITEM_NOT_FOUND')
+  if (isChristmasFestivalDecor(item)) throw new Error('ITEM_NOT_SELLABLE')
 
   return db.transaction(
     'rw',
@@ -844,7 +926,7 @@ export const PLAYGROUND_PLAY_COST = 2
 export const HAMMOCK_SLEEP_COST = 5
 export const SWIMMING_POOL_COST = 10
 export const SANTA_FESTIVAL_COST = 20
-export const CHRISTMAS_FESTIVAL_ENABLED = false
+export const CHRISTMAS_FESTIVAL_ENABLED = true
 export const PLAYGROUND_PLAY_DURATION_SECONDS = 20
 
 export type FacilityInteractionKind = 'play' | 'sleep' | 'bath' | 'hammock-sleep' | 'swim' | 'christmas-festival'
@@ -1058,13 +1140,15 @@ export async function startChristmasFestival(
 }
 
 export async function claimChristmasFestivalGift(
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  now: number = Date.now()
 ) {
   return db.transaction(
     'rw',
-    [db.dollhouseState, db.dollhouseInventory, db.candyWallet, db.candyTransactions],
+    [db.dollhouseState, db.dollhouseInventory, db.dollhousePlacements, db.candyWallet, db.candyTransactions],
     async () => {
       const state = await ensureStateInTransaction()
+      await pruneExpiredChristmasDecorInTransaction(now)
       const inventory = await db.dollhouseInventory.toArray()
       const ownedIds = new Set(inventory.filter((row) => row.ownedCount > 0).map((row) => row.itemId))
       const unownedPool = CHRISTMAS_FESTIVAL_REWARDS.filter((item) => !ownedIds.has(item.id))
@@ -1072,13 +1156,22 @@ export async function claimChristmasFestivalGift(
       const index = Math.min(pool.length - 1, Math.floor(rng() * pool.length))
       const rewardItem = pool[index]
 
-      const now = Date.now()
+      const expiresAt = now + CHRISTMAS_DECOR_TTL_MS
       const currentRow = await db.dollhouseInventory.get(rewardItem.id)
+      const prevExpires = currentRow
+        ? (currentRow.expiresAtList && currentRow.expiresAtList.length > 0
+            ? currentRow.expiresAtList
+            : Array.from({ length: Math.max(0, currentRow.ownedCount) }, () => currentRow.firstAcquiredAt + CHRISTMAS_DECOR_TTL_MS)
+          ).filter((ts) => ts > now)
+        : []
+      const nextExpiresAtList = [...prevExpires, expiresAt].sort((a, b) => a - b)
+
       const updatedRow: DollhouseInventoryRow = currentRow
         ? {
             ...currentRow,
-            ownedCount: currentRow.ownedCount + 1,
+            ownedCount: nextExpiresAtList.length,
             everOwned: true,
+            expiresAtList: nextExpiresAtList,
             updatedAt: now
           }
         : {
@@ -1090,6 +1183,7 @@ export async function claimChristmasFestivalGift(
             placedCount: 0,
             everOwned: true,
             firstAcquiredAt: now,
+            expiresAtList: nextExpiresAtList,
             updatedAt: now
           }
       await db.dollhouseInventory.put(updatedRow)

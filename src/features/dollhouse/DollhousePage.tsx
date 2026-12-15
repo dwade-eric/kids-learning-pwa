@@ -79,9 +79,11 @@ import {
   getFacilityInteraction,
   getVariantStatus,
   hasUsedChristmasFestivalToday,
+  isChristmasFestivalDecor,
   loadDollhouseState,
   placeFreeDollhouseItem,
   playPlaygroundFacility,
+  remainingChristmasDecorDays,
   removeDollhousePlacement,
   resetChristmasFestivalToday,
   sellDollhouseItem,
@@ -244,6 +246,7 @@ export default function DollhousePage() {
       const code = error instanceof Error ? error.message : ''
       if (code === 'INSUFFICIENT_CANDY') notify('糖果还不够，去完成学习挑战吧！')
       else if (code === 'DAILY_FESTIVAL_LIMIT_REACHED') notify('今天已经过完圣诞节啦，明天再来找圣诞老人吧！')
+      else if (code === 'ITEM_NOT_SELLABLE') notify('圣诞节日限定装饰不可出售哦~')
       else if (code === 'INSUFFICIENT_DIAMONDS_AND_CANDY') notify('钻石和糖果都不够啦，去完成学习挑战赚取糖果吧！')
       else if (code === 'INSUFFICIENT_DIAMONDS') {
         notify(`钻石不够啦，先用糖果兑换钻石吧（1 钻石 = ${DIAMOND_CANDY_RATE} 糖果）`)
@@ -725,7 +728,11 @@ export default function DollhousePage() {
                         </div>
                         <div className="dollhouse-card-meta">
                           <strong>{item.name}</strong>
-                          <small>{MOUNT_LABELS[item.mountType]} · 拥有 {row.ownedCount}{item.isSkin ? ' (外观)' : ` / 闲置 ${freeCount}`}</small>
+                          <small>
+                            {isChristmasFestivalDecor(item)
+                              ? `节日限定 · 剩余 ${remainingChristmasDecorDays(row) ?? 15} 天 · 闲置 ${freeCount}`
+                              : `${MOUNT_LABELS[item.mountType]} · 拥有 ${row.ownedCount}${item.isSkin ? ' (外观)' : ` / 闲置 ${freeCount}`}`}
+                          </small>
                         </div>
                         <div className="dollhouse-card-btns">
                           {(() => {
@@ -755,19 +762,21 @@ export default function DollhousePage() {
                           >
                             摆放
                           </button>
-                          <button
-                            className="button compact secondary"
-                            disabled={busy}
-                            title={`回收 1 件返还 ${dollhouseResalePrice(item.price)} 钻石`}
-                            onClick={() => setConfirmAction({
-                              kind: 'sell',
-                              item,
-                              ownedCount: row.ownedCount,
-                              requestId: crypto.randomUUID()
-                            })}
-                          >
-                            <Trash2 size={14} /> {dollhouseResalePrice(item.price)} 钻
-                          </button>
+                          {!isChristmasFestivalDecor(item) && (
+                            <button
+                              className="button compact secondary"
+                              disabled={busy}
+                              title={`回收 1 件返还 ${dollhouseResalePrice(item.price)} 钻石`}
+                              onClick={() => setConfirmAction({
+                                kind: 'sell',
+                                item,
+                                ownedCount: row.ownedCount,
+                                requestId: crypto.randomUUID()
+                              })}
+                            >
+                              <Trash2 size={14} /> {dollhouseResalePrice(item.price)} 钻
+                            </button>
+                          )}
                         </div>
                       </article>
                     )

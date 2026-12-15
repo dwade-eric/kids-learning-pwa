@@ -2120,47 +2120,55 @@ h1, h2, h3, p { margin-top: 0; }
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-bottom: 78px;
+  padding-bottom: 68px;
   pointer-events: none;
 }
 @keyframes xmas-gift-bounce {
   0%, 100% { transform: translateY(0px) scale(1); }
-  50% { transform: translateY(-9px) scale(1.04); }
+  50% { transform: translateY(-7px) scale(1.03); }
 }
 .christmas-gift-box-btn {
   pointer-events: auto;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 6px;
-  padding: 18px 28px;
-  border-radius: 24px;
-  border: 2.5px solid #ffe066;
-  background: linear-gradient(145deg, #e8293b 0%, #b81424 100%);
+  gap: 14px;
+  padding: 12px 22px;
+  border-radius: 20px;
+  border: 2px solid #ffe066;
+  background: linear-gradient(145deg, rgba(232, 41, 59, 0.94) 0%, rgba(176, 18, 34, 0.95) 100%);
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 14px 36px rgba(232, 41, 59, 0.55), 0 0 28px rgba(255, 224, 102, 0.5);
-  animation: xmas-gift-bounce 1.5s ease-in-out infinite;
+  text-align: left;
+  box-shadow: 0 12px 30px rgba(232, 41, 59, 0.48), 0 0 22px rgba(255, 224, 102, 0.45);
+  animation: xmas-gift-bounce 1.6s ease-in-out infinite;
 }
 .christmas-gift-box-btn:hover {
   filter: brightness(1.08);
 }
 .christmas-gift-box-btn strong {
-  font-size: 1.12rem;
+  display: block;
+  font-size: 1.04rem;
 }
 .christmas-gift-box-btn small {
+  display: block;
   color: #fff2bf;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
 }
 .christmas-gift-box-icon {
-  width: 78px;
-  height: 78px;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: rgba(255, 232, 130, 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffe87a;
+}
+.christmas-gift-box-icon svg {
+  width: 28px;
+  height: 28px;
 }
 .christmas-reward-card {
   position: absolute;
