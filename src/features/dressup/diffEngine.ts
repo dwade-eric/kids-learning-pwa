@@ -130,8 +130,12 @@ function isBackHairPixel(x: number, y: number, w: number, h: number): boolean {
 function isRightArmCorridor(x: number, y: number, w: number, h: number): boolean {
   const fx = x / w
   const fy = y / h
-  // Viewer-right lowered arm/forearm/hand corridor on anime-princess-default-v1.png
-  return fx >= 0.60 && fx <= 0.80 && fy >= 0.34 && fy <= 0.58
+  // Diagonal lowered viewer-right arm/hand corridor on anime-princess-default-v1.png.
+  // Stays strictly to the right of the default beige skirt edge (which widens from
+  // fx=0.573 at fy=0.38 to fx=0.643 at fy=0.54) so skirt pixels are never exposed.
+  if (fy < 0.34 || fy > 0.56) return false
+  const minArmX = 0.582 + (fy - 0.34) * 0.56
+  return fx >= minArmX && fx <= 0.79
 }
 
 function getImageDataCached(src: string): Promise<{ imageData: ImageData; w: number; h: number }> {
@@ -422,7 +426,7 @@ export async function getDiffLayer(
     protectArmSkin = false
   } = options
   const regionKey = region ? `${region.x0},${region.y0},${region.x1},${region.y1}` : 'full'
-  const key = `v6:${threshold}:${minNeighbours}:${crop ? 'crop' : 'full'}:${hairPass ?? 'all'}:${protectArmSkin ? 'arm' : 'raw'}:${regionKey}:${baseSrc}::${equipSrc}`
+  const key = `v7:${threshold}:${minNeighbours}:${crop ? 'crop' : 'full'}:${hairPass ?? 'all'}:${protectArmSkin ? 'arm' : 'raw'}:${regionKey}:${baseSrc}::${equipSrc}`
   if (diffCache.has(key)) return diffCache.get(key)
   const dataUrl = await extractDiffLayer(baseSrc, equipSrc, {
     threshold,

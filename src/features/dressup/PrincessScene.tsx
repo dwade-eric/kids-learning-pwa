@@ -153,7 +153,7 @@ const CROWN_CLIP_IDS = new Set(['clip-crown', 'clip-halo'])
 export const ACCESSORY_ANCHORS: Record<string, AnchorConfig> = {
   hairclip: { top: '9.8%',  left: '40.5%', width: '11%', rotate: '-14deg' },
   hat:      { top: '5.5%',  left: '50%',   width: '35%' },
-  necklace: { top: '22.2%', left: '50%',   width: '13%' },
+  necklace: { top: '23.6%', left: '50%',   width: '12.5%' },
   weapon:   { top: '48.5%', left: '74.5%', width: '17%', rotate: '12deg' }
 }
 
@@ -418,6 +418,7 @@ export default function PrincessScene({
                 width: anchor.width,
                 height: 'auto',
                 transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
+                clipPath: slot === 'necklace' ? 'inset(24% 0 0 0)' : undefined,
                 zIndex,
                 pointerEvents: 'none'
               } as CSSProperties}
@@ -443,6 +444,7 @@ export default function PrincessScene({
                 width: anchor.width,
                 height: 'auto',
                 transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
+                clipPath: slot === 'necklace' ? 'inset(24% 0 0 0)' : undefined,
                 zIndex,
                 pointerEvents: 'none'
               } as CSSProperties}
@@ -613,6 +615,7 @@ export default function PrincessScene({
                   width: anchor.width,
                   height: 'auto',
                   transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
+                  clipPath: slot === 'necklace' ? 'inset(24% 0 0 0)' : undefined,
                   zIndex,
                   pointerEvents: 'none'
                 } as CSSProperties}
@@ -639,6 +642,7 @@ export default function PrincessScene({
                   width: anchor.width,
                   height: 'auto',
                   transform: `translate(-50%, -50%)${anchor.rotate ? ` rotate(${anchor.rotate})` : ''}`,
+                  clipPath: slot === 'necklace' ? 'inset(24% 0 0 0)' : undefined,
                   zIndex,
                   pointerEvents: 'none'
                 } as CSSProperties}
