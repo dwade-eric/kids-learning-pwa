@@ -45,13 +45,13 @@ describe('dollhouse catalog & core gameplay service', () => {
     await clearAllLocalData()
   })
 
-  it('defines 139 families and 488 variants with 26 released families and 4 playground tiers', () => {
+  it('defines 139 families and 492 variants with 29 released families and 4 playground tiers', () => {
     expect(DOLLHOUSE_FAMILIES).toHaveLength(139)
-    expect(DOLLHOUSE_ITEMS).toHaveLength(488)
-    expect(DOLLHOUSE_FAMILIES.filter((f) => f.released)).toHaveLength(26)
+    expect(DOLLHOUSE_ITEMS).toHaveLength(492)
+    expect(DOLLHOUSE_FAMILIES.filter((f) => f.released)).toHaveLength(29)
     expect(DOLLHOUSE_ITEMS.filter((i) => i.gachaOnly)).toHaveLength(11)
 
-    for (const id of ['wall-mirror', 'bathtub', 'bath-cabinet', 'toilet', 'sink', 'shower', 'curtain', 'rug', 'tv-stand', 'sandbox', 'hammock-tent', 'water-feature', 'swimming-pool', 'christmas-tree', 'santa-claus']) {
+    for (const id of ['coffee-table', 'wardrobe', 'photo-wall', 'wall-mirror', 'bathtub', 'bath-cabinet', 'toilet', 'sink', 'shower', 'curtain', 'rug', 'tv-stand', 'sandbox', 'hammock-tent', 'water-feature', 'swimming-pool', 'christmas-tree', 'santa-claus']) {
       const fam = DOLLHOUSE_FAMILIES.find((f) => f.id === id)!
       expect(fam.released).toBe(true)
       expect(fam.variantIds).toHaveLength(5)
@@ -196,7 +196,7 @@ describe('dollhouse catalog & core gameplay service', () => {
   it('blocks buying unreleased families and isolates free placements with persisted x, y, scale per floor', async () => {
     await db.candyWallet.put({ id: 'primary', balance: 1_000, updatedAt: Date.now() })
     await exchangeCandyForDiamonds(10, 'ex-free')
-    await expect(buyDollhouseItem('coffee-table-v1')).rejects.toThrow('ITEM_LOCKED_UNRELEASED')
+    await expect(buyDollhouseItem('dining-table-v1')).rejects.toThrow('ITEM_LOCKED_UNRELEASED')
 
     await buyDollhouseItem('sofa-v1')
     const placed = await placeFreeDollhouseItem('indoor-1f', 'sofa-v1', 320, 480, 1.35)

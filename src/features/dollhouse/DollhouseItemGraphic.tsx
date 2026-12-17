@@ -7,6 +7,7 @@ import { renderDecorOrGardenGraphic } from './graphics/decorAndGarden'
 import { renderFlowerGraphic } from './graphics/flowers'
 import { renderFurnitureOrFacilityGraphic } from './graphics/furniture'
 import { renderGardenFacilityGraphic } from './graphics/gardenFacilities'
+import { renderIndoorFurnitureExtraGraphic } from './graphics/indoorFurnitureExtra'
 import { renderLivingDecorGraphic } from './graphics/livingDecor'
 import { renderTreeOrPlantGraphic } from './graphics/trees'
 
@@ -41,6 +42,8 @@ export function DollhouseItemSvgContent({
     if (santa) return santa
     const bath = renderBathroomGraphic(item, isNight)
     if (bath) return bath
+    const indoorExtra = renderIndoorFurnitureExtraGraphic(item, isNight)
+    if (indoorExtra) return indoorExtra
     const living = renderLivingDecorGraphic(item, isNight)
     if (living) return living
     const gardenFac = renderGardenFacilityGraphic(item, isNight)
