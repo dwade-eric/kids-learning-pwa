@@ -13,6 +13,7 @@ import { GLASSES_SCENE_PLACEMENTS } from './GlassesGraphic'
 import { HAT_SCENE_PLACEMENTS } from './HatGraphic'
 import LuxuryOutfitEffect from './LuxuryOutfitEffect'
 import { getLuxuryOutfit } from './luxuryOutfits'
+import WingsGraphic from './WingsGraphic'
 
 /** Full-body equipment renders — extracted by pixel-diff against the base */
 export const BODY_LAYER_ASSETS: Record<string, string> = {
@@ -123,6 +124,7 @@ export const SLOT_EXTRACT: Record<string, ExtractOptions> = {
 export const SCENE_LAYER_Z_INDEX = {
   background: 1,
   capeBack: 3,
+  wings: 4,
   base: 5,
   hairBack: 6,
   shoes: 7,
@@ -184,6 +186,7 @@ export default function PrincessScene({
 }) {
   const hairItemId = appearance.equipped.hair
   const capeItemId = appearance.equipped.cape
+  const wingsItemId = appearance.equipped.wings
   const backgroundItemId = appearance.equipped.background
   const activeBackground = getDressUpBackground(backgroundItemId)
 
@@ -278,6 +281,14 @@ export default function PrincessScene({
             layer="back"
             className="anime-princess-art cape-scene-layer"
             style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.capeBack, pointerEvents: 'none' }}
+          />
+        )}
+        {wingsItemId && (
+          <WingsGraphic
+            itemId={wingsItemId}
+            mode="scene"
+            className="anime-princess-art wings-scene-layer"
+            style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.wings, pointerEvents: 'none' }}
           />
         )}
         <img
@@ -502,6 +513,16 @@ export default function PrincessScene({
               layer="back"
               className="anime-princess-art cape-scene-layer"
               style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.capeBack, pointerEvents: 'none' }}
+            />
+          )}
+
+          {/* z=4: Wings sprouting cleanly behind princess's shoulders */}
+          {wingsItemId && (
+            <WingsGraphic
+              itemId={wingsItemId}
+              mode="scene"
+              className="anime-princess-art wings-scene-layer"
+              style={{ ...gridCell, zIndex: SCENE_LAYER_Z_INDEX.wings, pointerEvents: 'none' }}
             />
           )}
 

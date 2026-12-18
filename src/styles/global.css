@@ -2227,6 +2227,108 @@ h1, h2, h3, p { margin-top: 0; }
   gap: 10px;
   justify-content: center;
 }
+
+/* Dress-Up Wings Flapping & Radiant Glow Animations */
+.dressup-wings-svg {
+  overflow: visible;
+}
+@keyframes wings-breathe-left {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  50% { transform: rotate(2.2deg) scaleX(0.96); }
+}
+@keyframes wings-breathe-right {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  50% { transform: rotate(-2.2deg) scaleX(0.96); }
+}
+@keyframes wings-flap-slow-left {
+  0%, 100% { transform: rotate(-4deg) scaleX(1); }
+  45% { transform: rotate(9deg) scaleX(0.8); }
+  75% { transform: rotate(-1deg) scaleX(0.97); }
+}
+@keyframes wings-flap-slow-right {
+  0%, 100% { transform: rotate(4deg) scaleX(1); }
+  45% { transform: rotate(-9deg) scaleX(0.8); }
+  75% { transform: rotate(1deg) scaleX(0.97); }
+}
+@keyframes wings-flap-fairy-left {
+  0%, 100% { transform: rotate(-5deg) scaleX(1); }
+  50% { transform: rotate(11deg) scaleX(0.76); }
+}
+@keyframes wings-flap-fairy-right {
+  0%, 100% { transform: rotate(5deg) scaleX(1); }
+  50% { transform: rotate(-11deg) scaleX(0.76); }
+}
+@keyframes wings-flap-grand-left {
+  0%, 100% { transform: rotate(-6deg) scaleX(1); filter: drop-shadow(0 0 10px rgba(255, 224, 130, 0.55)); }
+  45% { transform: rotate(12deg) scaleX(0.74); filter: drop-shadow(0 0 20px rgba(255, 210, 170, 0.9)); }
+  75% { transform: rotate(-2deg) scaleX(0.96); filter: drop-shadow(0 0 12px rgba(255, 224, 130, 0.65)); }
+}
+@keyframes wings-flap-grand-right {
+  0%, 100% { transform: rotate(6deg) scaleX(1); filter: drop-shadow(0 0 10px rgba(255, 224, 130, 0.55)); }
+  45% { transform: rotate(-12deg) scaleX(0.74); filter: drop-shadow(0 0 20px rgba(255, 210, 170, 0.9)); }
+  75% { transform: rotate(2deg) scaleX(0.96); filter: drop-shadow(0 0 12px rgba(255, 224, 130, 0.65)); }
+}
+@keyframes wings-glow-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes wings-halo-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes wings-particle-float {
+  0%, 100% { transform: translateY(0px) scale(0.88); opacity: 0.32; }
+  45% { transform: translateY(-28px) scale(1.12); opacity: 1; }
+  80% { transform: translateY(-14px) scale(0.96); opacity: 0.68; }
+}
+
+.wings-breathe-left,
+.wings-flap-slow-left,
+.wings-flap-fairy-left,
+.wings-flap-grand-left {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+}
+.wings-breathe-right,
+.wings-flap-slow-right,
+.wings-flap-fairy-right,
+.wings-flap-grand-right {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+}
+.wings-breathe-left { animation: wings-breathe-left 3.4s ease-in-out infinite; }
+.wings-breathe-right { animation: wings-breathe-right 3.4s ease-in-out infinite; }
+.wings-flap-slow-left { animation: wings-flap-slow-left 2.5s ease-in-out infinite; }
+.wings-flap-slow-right { animation: wings-flap-slow-right 2.5s ease-in-out infinite; }
+.wings-flap-fairy-left { animation: wings-flap-fairy-left 1.65s ease-in-out infinite; }
+.wings-flap-fairy-right { animation: wings-flap-fairy-right 1.65s ease-in-out infinite; }
+.wings-flap-grand-left { animation: wings-flap-grand-left 2.2s ease-in-out infinite; }
+.wings-flap-grand-right { animation: wings-flap-grand-right 2.2s ease-in-out infinite; }
+.wings-glow-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wings-glow-pulse 2.6s ease-in-out infinite;
+}
+.wings-halo-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wings-halo-spin 16s linear infinite;
+}
+.wings-particle-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wings-particle-float 3.0s ease-in-out infinite;
+}
+.wings-particle-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wings-particle-float 3.4s ease-in-out 1.0s infinite;
+}
+.wings-particle-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wings-particle-float 3.8s ease-in-out 0.5s infinite;
+}
 .dollhouse-level-pill {
   min-height: 44px;
   padding: 0 14px;

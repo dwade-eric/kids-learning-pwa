@@ -40,9 +40,11 @@ describe('dress-up shop', () => {
         ? 350
         : item.slot === 'hat' || item.slot === 'glasses'
           ? 500
-          : item.slot === 'cape'
-            ? 380
-            : item.slot === 'background' ? 360 : 200
+          : item.slot === 'wings'
+            ? 460
+            : item.slot === 'cape'
+              ? 380
+              : item.slot === 'background' ? 360 : 200
       expect(item.price).toBeLessThanOrEqual(maximum)
     })
 
@@ -51,6 +53,7 @@ describe('dress-up shop', () => {
       hat: 10,
       glasses: 10,
       cape: 5,
+      wings: 6,
       top: 13,
       dress: 13,
       shoes: 10,
@@ -59,7 +62,7 @@ describe('dress-up shop', () => {
       weapon: 10,
       background: 5
     })
-    expect(EQUIPMENT_CATALOG.filter((item) => item.animated)).toHaveLength(21)
+    expect(EQUIPMENT_CATALOG.filter((item) => item.animated)).toHaveLength(25)
   })
 
   it('prices and configures all six luxury outfits as distinct non-GIF animations', () => {
@@ -259,6 +262,7 @@ describe('dress-up shop', () => {
     const orderedKeys: (keyof typeof SCENE_LAYER_Z_INDEX)[] = [
       'background',
       'capeBack',
+      'wings',
       'base',
       'hairBack',
       'shoes',

@@ -5,6 +5,7 @@ export const SLOT_LABELS: Record<EquipmentSlot, string> = {
   hat: '帽子',
   glasses: '眼镜',
   cape: '披风',
+  wings: '翅膀',
   top: '衣服',
   dress: '裙子',
   shoes: '鞋子',
@@ -15,6 +16,7 @@ export const SLOT_LABELS: Record<EquipmentSlot, string> = {
 }
 
 export const CAPE_PRICE_LEVELS = [200, 240, 280, 320, 380]
+export const WINGS_PRICE_LEVELS = [200, 240, 290, 340, 400, 460]
 export const BACKGROUND_PRICE_LEVELS = [200, 240, 280, 320, 360]
 
 const PRICE_LEVELS = [30, 45, 60, 80, 100, 120, 140, 160, 180, 200]
@@ -58,6 +60,15 @@ function capePriced(items: CatalogSeed[]): EquipmentItem[] {
     price: CAPE_PRICE_LEVELS[index],
     rarity: index >= 4 ? 'legendary' : index >= 2 ? 'epic' : 'rare',
     animated: false
+  }))
+}
+
+function wingsPriced(items: CatalogSeed[]): EquipmentItem[] {
+  return items.map((item, index) => ({
+    ...item,
+    price: WINGS_PRICE_LEVELS[index],
+    rarity: index >= 4 ? 'legendary' : index >= 2 ? 'epic' : index >= 1 ? 'rare' : 'classic',
+    animated: index >= 2
   }))
 }
 
@@ -113,6 +124,14 @@ export const EQUIPMENT_CATALOG: EquipmentItem[] = [
     { id: 'cape-royal-navy', name: '鎏金深蓝宫廷披风', slot: 'cape', color: '#1b2d63', accent: '#f5cf64' },
     { id: 'cape-royal-violet', name: '紫晶蕾丝宫廷披风', slot: 'cape', color: '#52287d', accent: '#f7d678' },
     { id: 'cape-plush-crimson', name: '绯红雪绒毛领披风', slot: 'cape', color: '#dc2442', accent: '#fff9f5' }
+  ]),
+  ...wingsPriced([
+    { id: 'wings-honey', name: '小蜜蜂薄纱翼', slot: 'wings', color: '#ffe07a', accent: '#f5b83d' },
+    { id: 'wings-sakura', name: '樱花精灵蝶翼', slot: 'wings', color: '#ffb3d4', accent: '#c78ce8' },
+    { id: 'wings-angel', name: '雪绒纯白天使翼', slot: 'wings', color: '#ffffff', accent: '#ffe499' },
+    { id: 'wings-crystal', name: '琉璃幻彩精灵翼', slot: 'wings', color: '#7ee0ff', accent: '#c79cff' },
+    { id: 'wings-galaxy', name: '星河月光仙女翼', slot: 'wings', color: '#6c49b8', accent: '#ffe182' },
+    { id: 'wings-phoenix', name: '凤凰炽光皇家圣翼', slot: 'wings', color: '#ff9ec4', accent: '#ffd94a' }
   ]),
   ...priced([
     { id: 'top-sky', name: '云朵上衣', slot: 'top', color: '#7fc9ed', accent: '#ffffff' },

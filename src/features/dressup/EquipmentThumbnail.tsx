@@ -45,6 +45,7 @@ export default function EquipmentThumbnail({ item }: { item: EquipmentItem }) {
     item.slot === 'hat' ||
     item.slot === 'glasses' ||
     item.slot === 'cape' ||
+    item.slot === 'wings' ||
     item.slot === 'background'
   ) {
     return (
